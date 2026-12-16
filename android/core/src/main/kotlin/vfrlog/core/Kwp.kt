@@ -187,5 +187,5 @@ class KwpClient(
     }
 }
 
-/** Python's str(bool/None), so log lines match the PC log (log2csv parses them). */
+/** Python's str(bool/None), so log lines match the PC log. */
 fun pyBool(b: Boolean?): String = when (b) { true -> "True"; false -> "False"; null -> "None" }

@@ -18,7 +18,7 @@ import java.time.format.DateTimeFormatter
 /**
  * Diagnostic log: one verbose file per Connect, in Android/data/vfr.logger/files/logs/.
  * Switched in the menu; off by default except in development builds (RUN_LOG_DEFAULT).
- * Same line format as Python's logsetup.py, so log2csv.py reads phone logs:
+ * Same line format as Python's logsetup.py:
  *   HH:MM:SS.mmm LEVEL   thread        logger    message
  * Every line is flushed at once: a crash or a yanked cable loses nothing.
  */

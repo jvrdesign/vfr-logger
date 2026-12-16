@@ -6,7 +6,7 @@ Instructions for coding agents and contributors. If the folder `private/` exists
 
 | Path | What |
 | --- | --- |
-| `vfrlog/`, `gui.py`, `log2csv.py`, `echo_test.py` | PC logger (Windows, Python, FTDI D2XX, Tkinter). |
+| `vfrlog/`, `gui.py`, `echo_test.py` | PC logger (Windows, Python, FTDI D2XX, Tkinter). |
 | `android/core/` | Kotlin port of `vfrlog/`. Pure JVM, no Android imports. |
 | `android/app/` | Android app: USB transport, service, UI. |
 | `viewer/` | Log viewer (plain JS, no libraries), see `viewer/README.md`. |
@@ -45,7 +45,6 @@ A change on one side is also made on the other.
 | `session.py` (connect, wake, identity, reconnect), `clock.py` | `Session.kt`, `Clock.kt` | the same scenarios in `test_run.SessionFaults` and `SessionTest` |
 | `logrun.py` (rules joining session, recording and live values) | `LoggingRun.kt` | the same scenarios in `test_run.Run` and `LoggingRunTest` |
 | `sim.py` | `SimTransport.kt` | both suites |
-| log line texts that `log2csv.py` parses, and the line prefix | Kotlin log calls, `RunLog.kt` | by hand: run `log2csv.py` on a phone log |
 
 In Kotlin, format values for a CSV or the UI with `Fmt` (Python `%` semantics), never with `String.format` or `toString()`.
 

@@ -71,7 +71,6 @@ def ram_job(var, interval_s, enabled=True):
     def action(client):
         chunks = [client.read_ram(addr) for addr, _ in var.read_plan()]
         raw = var.decode(chunks)
-        # Parsed by log2csv.py (ram mode); keep the format stable.
         log.debug("RAMVAL %s raw=%d value=%s", var.key(), raw, var.text(raw))
         return ("ram", var.key(), raw, client.clock.wall())
     return Job("ram:" + var.key(), interval_s, action, enabled)

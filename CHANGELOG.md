@@ -10,6 +10,7 @@ What changed for users, newest first.
 - PC logger: when a recording cannot be written any more (disk full), it stops with an error and the live values go on.
 - Both loggers: when Apply cannot open the new recording file, the recording ends with an error and the new selection is still used. The phone used to keep showing "recording".
 - The phone reports it when a connection does not end after Disconnect.
+- Removed `log2csv.py`, which turned a diagnostic log into CSV. Recordings are CSV already.
 
 ## 0.1.1 (2026-12-16)
 

@@ -11,7 +11,7 @@ import java.time.format.DateTimeFormatter
 /**
  * Record decoded values to CSV, plus a raw stream for replay. Port of
  * vfrlog/recorder.py; the files must stay identical to the PC's so the same
- * tools (spreadsheet, pandas, MegaLogViewer, log2csv, TunerPro replay) read
+ * tools (spreadsheet, pandas, MegaLogViewer, TunerPro replay) read
  * both. See recorder.py for the format description.
  *
  * One recording = rec_YYYYMMDD_HHMMSS.csv / .units.csv / .raw.csv in [directory].

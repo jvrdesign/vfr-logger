@@ -63,7 +63,6 @@ object Jobs {
         Job("ram:" + v.key, intervalS, { c ->
             val chunks = v.readPlan().map { (addr, _) -> c.readRam(addr) }
             val raw = v.decode(chunks)
-            // Parsed by log2csv.py (ram mode); keep the format stable.
             ramLog.d { "RAMVAL ${v.key} raw=$raw value=${v.text(raw)}" }
             Event.Ram(v.key, raw, c.clock.wall())
         }, enabled)
