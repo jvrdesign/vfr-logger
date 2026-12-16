@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Android/data/vfr.logger/files/ : logs/ and (A3) recordings/ -->
+    <external-files-path name="files" path="." />
+    <!-- Zips built for sharing several files at once (ShareFiles.forSharing). -->
+    <cache-path name="share" path="share/" />
+</paths>

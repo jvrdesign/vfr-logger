@@ -1,0 +1,3 @@
+# Only to build the Windows .exe (vfrlog.spec); the logger itself does not need it.
+-r requirements.txt
+pyinstaller==6.22.3

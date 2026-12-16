@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>VFR log viewer tests</title></head>
+<body>
+<pre id="out">running…</pre>
+<script src="../core.js"></script>
+<script src="fixture.js"></script>
+<script>
+"use strict";
+(async function () {
+  var log = [], fails = 0, checks = 0;
+  function ok(cond, what) { checks++; if (!cond) { fails++; log.push("FAIL " + what); } }
+  function near(a, b) { return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b)); }
+  try {
+    // CSV dialect: quotes, doubled quotes, commas and CRLF inside a quoted cell.
+    var c = VfrCore.parseCsv('a,"b,""c""",d\r\n1,,"x\r\ny"\r\n');
+    ok(JSON.stringify(c) === JSON.stringify([["a", 'b,"c"', "d"], ["1", "", "x\r\ny"]]), "parseCsv quoting " + JSON.stringify(c));
+
+    // src mapping (recorder.py data-row src)
+    ok(VfrCore.srcOf("16.rpm") === "16", "srcOf table");
+    ok(VfrCore.srcOf("ram.demo_s32") === "ram.demo_s32", "srcOf ram");
+    ok(VfrCore.srcOf("ram.Demo.demo_s32") === "ram.demo_s32", "srcOf qualified ram");
+    ok(VfrCore.srcOf("gps.lat") === "gps", "srcOf gps");
+
+    // The fixture zip, as the phone shares it.
+    var bin = atob(FIXTURE.zip), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var texts = await VfrCore.unzip(bytes.buffer);
+    var base = FIXTURE.base;
+    ok(Object.keys(texts).length === 3, "zip entries " + Object.keys(texts));
+    ok(JSON.stringify(VfrCore.recordingBases(texts)) === JSON.stringify([base]), "recordingBases");
+    var rec = VfrCore.buildRecording(base, texts[base + ".csv"], texts[base + ".units.csv"], texts[base + ".raw.csv"]);
+    ok(rec.rows === FIXTURE.rows, "rows " + rec.rows + " != " + FIXTURE.rows);
+    ok(JSON.stringify(rec.channels.map(function (ch) { return ch.name; })) === JSON.stringify(FIXTURE.columns), "column order");
+
+    rec.channels.forEach(function (ch) {
+      var exp = FIXTURE.channels[ch.name];
+      ok(ch.src === exp.src, ch.name + " src");
+      ok(ch.unit === FIXTURE.units[ch.name], ch.name + " unit");
+      ok(ch.times.length === exp.points.length, ch.name + " samples " + ch.times.length + " != " + exp.points.length);
+      exp.points.forEach(function (p, k) {
+        ok(near(ch.times[k], p[0]), ch.name + " t[" + k + "]");
+        var v = ch.values[k];
+        ok(p[1] === null ? v !== v : v === Math.fround(p[1]),   // stored as Float32
+          ch.name + " v[" + k + "] " + v + " != " + p[1]);
+      });
+      // valueAt = sample-and-hold of the last sample at or before t
+      if (exp.points.length) {
+        var last = exp.points[exp.points.length - 1];
+        var got = VfrCore.valueAt(ch, last[0]);
+        ok(last[1] === null ? got !== got : got === Math.fround(last[1]), ch.name + " valueAt last");
+        ok(VfrCore.valueAt(ch, exp.points[0][0] - 1e-6) !== VfrCore.valueAt(ch, exp.points[0][0] - 1e-6), ch.name + " valueAt before first is NaN");
+      }
+    });
+
+    ok(rec.events.length === FIXTURE.events.length, "events " + rec.events.length + " != " + FIXTURE.events.length);
+    FIXTURE.events.forEach(function (e, k) {
+      var g = rec.events[k] || {};
+      ok(near(g.t, e[0]) && g.kind === e[1] && g.text === e[2], "event " + k + " " + JSON.stringify(g));
+    });
+    ok(rec.channels.some(function (ch) { return ch.name === "gps.lat" && ch.count === 3; }), "gps.lat has 3 fixes (one before Record dropped)");
+
+    // readFiles copies the list before reading: an <input type=file> FileList empties when the
+    // input is reset right after the change event (the bug: only the .csv was read)
+    var live = [
+      { name: "rec_x.csv", text: function () { return Promise.resolve("a"); } },
+      { name: "rec_x.units.csv", text: function () { return Promise.resolve("b"); } },
+      { name: "rec_x.raw.csv", text: function () { return Promise.resolve("c"); } },
+    ];
+    var pending = VfrCore.readFiles(live);
+    live.length = 0;                       // what input.value = "" does to the live FileList
+    var gotFiles = await pending;
+    ok(Object.keys(gotFiles).sort().join() === "rec_x.csv,rec_x.raw.csv,rec_x.units.csv", "readFiles keeps all 3 files when the list is emptied after the call, got " + Object.keys(gotFiles));
+
+    // y range: auto-scale follows the visible samples, off keeps the whole recording's range
+    var yc = { values: new Float32Array([0, 100, 40, 50, NaN, 45]), min: 0, max: 100, discrete: false };
+    var r = VfrCore.yRange(yc, 2, 5, true);
+    ok(near(r[0], 39) && near(r[1], 51), "yRange auto: visible 40..50 padded 10 % -> 39..51, got " + r);
+    r = VfrCore.yRange(yc, 2, 5, false);
+    ok(near(r[0], -10) && near(r[1], 110), "yRange off: whole 0..100 padded -> -10..110, got " + r);
+    r = VfrCore.yRange(yc, 4, 4, true);
+    ok(near(r[0], -10) && near(r[1], 110), "yRange auto with only NaN visible falls back to the whole range, got " + r);
+    r = VfrCore.yRange({ values: new Float32Array([0, 1, 1]), min: 0, max: 1, discrete: true }, 2, 2, true);
+    ok(near(r[0], -0.1) && near(r[1], 1.1), "yRange discrete keeps the whole range even when auto, got " + r);
+    r = VfrCore.yRange({ values: new Float32Array([7, 7]), min: 7, max: 7, discrete: false }, 0, 1, false);
+    ok(r[0] < 7 && r[1] > 7, "yRange flat channel is widened, got " + r);
+  } catch (e) {
+    fails++;
+    log.push("FAIL exception: " + (e && e.stack || e));
+  }
+  document.getElementById("out").textContent =
+    (fails ? "FAILED " + fails + " of " + checks + " checks\n" : "PASS " + checks + " checks\n") + log.join("\n");
+  document.title = fails ? "FAIL" : "PASS";
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VFR log viewer</title>
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<aside id="side">
+  <div class="brand">VFR log viewer</div>
+  <div class="row">
+    <button id="open" class="primary">Open…</button>
+    <input id="file" type="file" multiple accept=".zip,.csv" hidden>
+    <button id="clear" title="Remove every graph">Clear graphs</button>
+  </div>
+  <label class="check" title="Off: every graph keeps the whole recording's range, so a zoomed-in change shows at its true size (key Y)"><input id="autoY" type="checkbox" checked> Auto-scale Y to the visible time</label>
+  <select id="pick" hidden title="Recordings found in the opened files"></select>
+  <div id="info" class="info">Open a phone share <b>.zip</b>, or a recording's <b>.csv</b> (plus its <b>.units.csv</b> and <b>.raw.csv</b>), or drop them anywhere on this page.</div>
+  <input id="filter" type="search" placeholder="Filter channels" autocomplete="off" spellcheck="false">
+  <div id="channels"></div>
+  <details class="help">
+    <summary>Controls</summary>
+    <ul>
+      <li><b>Wheel</b>: zoom time around the pointer</li>
+      <li><b>Drag</b>: pan · <b>Shift+wheel</b>: pan</li>
+      <li><b>Shift+drag</b>: zoom to a range</li>
+      <li><b>Click</b>: drop a marker (Δt to the cursor) · <b>Esc</b> clears it</li>
+      <li><b>Double-click</b> or <b>F</b>: fit the whole recording</li>
+      <li><b>Y</b>: auto-scale Y on/off (off = the whole recording's range)</li>
+      <li><b>← →</b> pan · <b>↑ ↓</b> zoom</li>
+      <li><b>Alt+wheel</b>: scroll the graphs when they do not fit</li>
+      <li>Click a channel name to add or remove its graph; <b>✕</b> on a graph removes it.</li>
+    </ul>
+  </details>
+</aside>
+<main id="main">
+  <div id="bar"><span id="title">No recording</span><span id="readout"></span></div>
+  <div id="plot">
+    <canvas id="axis"></canvas>
+    <div id="lanesWrap"><canvas id="lanes"></canvas></div>
+    <div id="empty">Drop a recording here</div>
+  </div>
+  <div id="tip" hidden></div>
+</main>
+<script src="core.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

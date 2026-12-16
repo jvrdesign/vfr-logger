@@ -1,0 +1,107 @@
+# Tests everything and builds the three downloads. Runs on every push and pull
+# request, and as the first half of release.yml. Has no access to the signing key.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+    inputs:
+      version:
+        description: Version like 1.2.3
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VFR_VERSION: ${{ inputs.version }}      # empty outside a release
+  VFR_NAME: ${{ inputs.version || 'dev' }}
+
+jobs:
+  windows:
+    name: PC logger
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-build.txt
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Build the .exe
+        run: python -m PyInstaller --noconfirm vfrlog.spec
+      - name: FTDI's library must not be in it
+        run: |
+          $found = Get-ChildItem dist\vfr-logger -Recurse -File | Where-Object Name -Match '^ftd2xx.*\.dll$'
+          if ($found) { throw "packed: $($found.FullName)" }
+      - name: Zip it
+        run: Compress-Archive dist\vfr-logger "VFR-Logger-$env:VFR_NAME-windows.zip"
+      - name: Start the .exe against the simulator
+        run: |
+          $p = Start-Process dist\vfr-logger\vfr-logger.exe -ArgumentList --selftest -PassThru
+          $null = $p.Handle          # otherwise ExitCode stays empty
+          $ended = $p.WaitForExit(90000)
+          Get-Content dist\vfr-logger\logs\*.log -TotalCount 12 -ErrorAction Continue
+          if (-not $ended) { $p.Kill(); throw "did not end" }
+          if ($p.ExitCode -ne 0) { throw "exit code $($p.ExitCode)" }
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: windows
+          path: VFR-Logger-*-windows.zip
+          if-no-files-found: error
+
+  android:
+    name: Android app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"        # what gradle/gradle-daemon-jvm.properties asks for
+      - name: Tests, lint and unsigned APK
+        working-directory: android
+        run: ./gradlew --no-daemon :core:test :app:lintRelease :app:assembleRelease
+      - name: Name it
+        run: cp android/app/build/outputs/apk/release/app-release-unsigned.apk "VFR-Logger-$VFR_NAME-unsigned.apk"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-unsigned
+          path: VFR-Logger-*-unsigned.apk
+          if-no-files-found: error
+
+  viewer:
+    name: Log viewer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tests
+        run: |
+          python3 viewer/tests/make_fixture.py
+          google-chrome --headless=new --disable-gpu --no-sandbox --virtual-time-budget=5000 \
+            --dump-dom "file://$PWD/viewer/tests/test.html" > result.html
+          grep -oE "(PASS|FAIL)[^<]*" result.html | head -20
+          grep -qE "PASS [0-9]+ checks" result.html
+      - name: Zip it
+        run: |
+          mkdir -p out/vfr-log-viewer
+          cp LICENSE viewer/{index.html,viewer.css,core.js,viewer.js,README.md} out/vfr-log-viewer/
+          cd out && zip -r "../VFR-Log-Viewer-$VFR_NAME.zip" vfr-log-viewer
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: viewer
+          path: VFR-Log-Viewer-*.zip
+          if-no-files-found: error

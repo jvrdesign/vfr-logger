@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">VFR Logger</string>
+    <string name="import_vars">VFR Logger: use variables</string>
+</resources>

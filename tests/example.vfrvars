@@ -1,0 +1,18 @@
+{
+ "type": "vfrvars",
+ "version": 1,
+ "name": "Example (made-up addresses)",
+ "variables": [
+  {"group": "Demo (example)", "name": "demo_s16", "address": "0xFFFFA010", "kind": "s16", "scale": 0.0078125, "unit": "km/h", "note": "scaled, signed", "sim": 12800},
+  {"group": "Demo (example)", "name": "demo_s32", "address": "0xFFFFA020", "kind": "s32", "note": "two reads, \"quoted\" note", "sim": -1234},
+  {"group": "Demo (example)", "name": "demo_u16", "address": "0xFFFFA030", "kind": "u16", "sim": 456},
+  {"group": "Demo (example)", "name": "shared", "address": "0xFFFFA001", "kind": "u8", "sim": 1},
+  {"group": "Other/two (example)", "name": "shared", "address": "0xFFFFA002", "kind": "s8", "scale": 0.5, "add": -10, "unit": "°C", "fmt": "%.1f", "sim": -3},
+  {"group": "Other/two (example)", "name": "demo_u32", "address": "0xFFFFA040", "kind": "u32"},
+  {"group": "Other/two (example)", "name": "last_byte", "address": "0xFFFFBFFF", "kind": "u8"}
+ ],
+ "presets": [
+  {"name": "Two fast", "interval_s": 0, "variables": ["Demo (example)/demo_u16", "Demo (example)/shared"]},
+  {"name": "Mixed", "interval_s": 0.25, "variables": ["Other/two (example)/shared", "Ignition (stock)/ign_base_map"]}
+ ]
+}
