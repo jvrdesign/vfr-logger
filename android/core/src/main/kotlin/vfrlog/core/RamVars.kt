@@ -85,26 +85,25 @@ object RamVars {
         RamVar(IGNG, "ign_retard_c3_rear", 0xFFFF22FAL, "u8"),
         RamVar(IGNG, "ign_retard_c4_front", 0xFFFF22FBL, "u8"),
     )
+}
 
-    private class Installed(val set: VarSet?) {
-        val all = STOCK + (set?.variables ?: emptyList())
-        val byKey = all.associateBy { it.key }.also {
-            require(it.size == all.size) { "duplicate RAM variable names within a group" }
-        }
+/**
+ * The RAM variables a logging run can read: stock plus those of a .vfrvars file
+ * (null = stock only), in display order. Never changes: a run keeps the one it
+ * started with. Port of ramvars.Variables.
+ */
+class Variables(val custom: VarSet? = null) {
+    val all: List<RamVar> = RamVars.STOCK + (custom?.variables ?: emptyList())
+    val byKey: Map<String, RamVar> = all.associateBy { it.key }
+
+    /** Address -> byte the simulator answers. */
+    val sim: Map<Long, Int> get() = custom?.sim ?: emptyMap()
+
+    init {
+        require(byKey.size == all.size) { "duplicate RAM variable names within a group" }
     }
 
-    @Volatile private var installed = Installed(null)
-
-    /** Stock + custom, in display order. */
-    val ALL: List<RamVar> get() = installed.all
-    val BY_KEY: Map<String, RamVar> get() = installed.byKey
-
-    /** The custom set in use, if any. */
-    val custom: VarSet? get() = installed.set
-
-    /**
-     * Use the stock variables plus those of [set] (null = stock only). Not while a
-     * session or recording is running: they look variables up by key.
-     */
-    fun install(set: VarSet?) { installed = Installed(set) }
+    companion object {
+        val STOCK = Variables()
+    }
 }

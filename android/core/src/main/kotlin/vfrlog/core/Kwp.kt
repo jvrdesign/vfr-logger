@@ -50,6 +50,7 @@ class KwpClient(
     var echoMode: EchoMode = EchoMode.AUTO,
     private val echoTimeoutS: Double = 0.100,
     private val replyTimeoutS: Double = 0.250,
+    val clock: Clock = Clock,
 ) {
     private val log = Logger("kwp")
 
@@ -75,7 +76,7 @@ class KwpClient(
             log.w("$label: dropped ${junk.size} stale RX bytes before TX: ${Kwp.hexs(junk)}")
         }
         count("tx")
-        val t0 = Clock.mono()
+        val t0 = clock.mono()
         t.write(frame)
         log.d { "$label TX: ${Kwp.hexs(frame)}" }
 
@@ -88,7 +89,7 @@ class KwpClient(
             if (first.isEmpty()) fail("timeout", label, "no byte at all after TX (no echo, no reply)", frame, first, t0)
             if (first.u(0) == frame.u(0) && frame.u(0) != expectType) {
                 val echo = first + t.read(frame.size - 1, echoTimeoutS)
-                timing["echo_ms"] = (Clock.mono() - t0) * 1000.0
+                timing["echo_ms"] = (clock.mono() - t0) * 1000.0
                 if (!echo.contentEquals(frame)) {
                     count("echo_mismatch")
                     fail("echo_mismatch", label, "echo differs from TX (bus collision / noise)", frame, echo, t0)
@@ -110,7 +111,7 @@ class KwpClient(
 
         // 2) reply header (type + length)
         head += t.read(2 - head.size, replyTimeoutS)
-        timing["first_reply_ms"] = (Clock.mono() - t0) * 1000.0
+        timing["first_reply_ms"] = (clock.mono() - t0) * 1000.0
         if (head.size < 2) fail("timeout", label, "reply header incomplete", frame, head, t0)
         val rtype = head.u(0)
         val rlen = head.u(1)
@@ -122,7 +123,7 @@ class KwpClient(
 
         // 3) body
         val raw = head + t.read(rlen - 2, replyTimeoutS)
-        timing["total_ms"] = (Clock.mono() - t0) * 1000.0
+        timing["total_ms"] = (clock.mono() - t0) * 1000.0
         if (raw.size < rlen) fail("timeout", label, "reply body incomplete (${raw.size}/$rlen)", frame, raw, t0)
         if (Kwp.checksum(raw, raw.size - 1) != raw.u(raw.size - 1)) {
             count("bad_checksum")
@@ -138,7 +139,7 @@ class KwpClient(
 
     private fun fail(kind: String, label: String, why: String, frame: ByteArray, got: ByteArray, t0: Double): Nothing {
         if (kind == "timeout" || kind == "bad_reply") count(kind)
-        val ms = (Clock.mono() - t0) * 1000.0
+        val ms = (clock.mono() - t0) * 1000.0
         val msg = Fmt.s("%s failed [%s] after %.1fms: %s | TX=%s | RX=%s", label, kind, ms, why, Kwp.hexs(frame), Kwp.hexs(got))
         log.e(msg)
         throw KwpException(msg)

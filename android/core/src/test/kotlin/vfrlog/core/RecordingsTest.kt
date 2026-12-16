@@ -11,7 +11,7 @@ class RecordingsTest {
     fun listDurationAndRunLog() {
         val dir = Files.createTempDirectory("recs").toFile()
         val rec = Recorder(dir)
-        val base = rec.start(listOf(0x16), emptyList(), 1000.0)
+        val base = rec.start(RecordingLayout(listOf(0x16), emptyList(), Variables.STOCK), 1000.0)
         rec.note("status", Recordings.RUN_LOG_NOTE + "phone_20261213_205800.log", 1000.0)
         rec.onTable(0x16, ByteArray(26), 1001.25)
         rec.onTable(0x16, ByteArray(26), 1012.5)

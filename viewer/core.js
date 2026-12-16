@@ -98,9 +98,10 @@ var VfrCore = (function () {
   var GROUPS = { "16": "Engine · 0x16", "21": "Lambda · 0x21", "D0": "Auxiliary · 0xD0", "D1": "Switches · 0xD1" };
 
   /**
-   * The `src` value of the data rows that update a column (recorder.py):
-   * "16.rpm" -> "16", "ram.speed" -> "ram.speed", "ram.Group.speed" -> "ram.speed"
-   * (qualified when two RAM groups share a name), "gps.lat" -> "gps".
+   * The `src` value of the data rows that update a column, for recordings whose
+   * .units.csv does not state it (made before it had a src column, or file missing):
+   * "16.rpm" -> "16", "ram.speed" -> "ram.speed", "gps.lat" -> "gps". Two RAM groups
+   * sharing a name both had src "ram.speed" then, so "ram.Group.speed" -> "ram.speed".
    */
   function srcOf(col) {
     if (col.indexOf("ram.") === 0) {
@@ -141,7 +142,7 @@ var VfrCore = (function () {
     if (unitsText) {
       var u = parseCsv(unitsText);
       for (var i = 1; i < u.length; i++) {
-        if (u[i].length >= 3) meta[u[i][0]] = { unit: u[i][1] || "", source: u[i][2] || "", note: u[i][3] || "" };
+        if (u[i].length >= 3) meta[u[i][0]] = { unit: u[i][1] || "", source: u[i][2] || "", note: u[i][3] || "", src: u[i][4] || "" };
       }
     }
     var nl = dataText.indexOf("\n");
@@ -152,7 +153,7 @@ var VfrCore = (function () {
     var cols = header.slice(3);
     var groups = {};               // src -> {times: [], cols: [index], vals: [[]]}
     cols.forEach(function (c, ci) {
-      var s = srcOf(c);
+      var s = (meta[c] && meta[c].src) || srcOf(c);
       var g = groups[s] || (groups[s] = { src: s, times: [], cols: [], vals: [] });
       g.cols.push(ci);
       g.vals.push([]);
@@ -252,7 +253,7 @@ var VfrCore = (function () {
     return ch.values[i];
   }
 
-  /** y range [lo, hi] of a graph lane, padded 10 %. Whole recording for on/off and small integer channels, and Whole recording for on/off and small integer channels, and
+  /** y range [lo, hi] of a graph lane, padded 10 %. Whole recording for on/off and small integer channels, and
    *  for every channel when auto-scale is off; else the samples i0..i1 (the visible time). */
   function yRange(ch, i0, i1, auto) {
     var V = ch.values, lo = Infinity, hi = -Infinity;

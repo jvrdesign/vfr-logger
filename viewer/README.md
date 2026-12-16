@@ -60,4 +60,4 @@ Select-String "PASS|FAIL" $env:TEMP\vfr-test.html | Select-Object -First 5
 
 Or just open `viewer\tests\test.html` in a browser: it shows `PASS n checks` or the failures.
 
-**Keep in sync:** the viewer reads the recorder's file format (`recorder.py` / `Recorder.kt`): the `t,time,src` header, which `src` updates which column, empty cells, and the `status`/`error` kinds in `.raw.csv`. If that format changes, regenerate the vectors and the fixture and rerun `test.html`.
+**Keep in sync:** the viewer reads the recorder's file format (`recorder.py` / `Recorder.kt`): the `t,time,src` header, the `src` column of `.units.csv` (which rows update a column), empty cells, and the `status`/`error` kinds in `.raw.csv`. If that format changes, regenerate the vectors and the fixture and rerun `test.html`.

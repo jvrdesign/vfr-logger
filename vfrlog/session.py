@@ -1,22 +1,23 @@
 """Worker thread: open adapter, wake ECU, verify identity, run the scheduler.
 
-Publishes events on a queue.Queue as tuples; the GUI only reads that queue.
+Publishes events as tuples to a callback, on this thread; logrun.py turns them
+into the state the GUI shows.
 Events:
   ("status", text)          ("error", text)
   ("wake", dict)            ("id", data_bytes, matches_expected)
   ("table", id, data, ts)   ("stats", dict)
   ("ram", key, raw_int, ts)
-Kotlin port: a coroutine/thread posting the same events to a Channel/Flow.
+Kotlin port: Session.kt, with the same events as a sealed class.
 """
 import logging
 import threading
-import time
 import traceback
 
 from . import kwp
+from .clock import SYSTEM
 from .scheduler import Scheduler
 from .tables import EXPECTED_ID_PREFIX
-from .transport import D2xxTransport, TransportError
+from .transport import TransportError
 
 log = logging.getLogger("session")
 
@@ -26,9 +27,12 @@ FAILS_BEFORE_RECONNECT = 3
 
 
 class Session(threading.Thread):
-    def __init__(self, serial_number, events, jobs, echo_mode=kwp.ECHO_AUTO, keepalive_s=1.0):
+    def __init__(self, open_transport, events, jobs, echo_mode=kwp.ECHO_AUTO, keepalive_s=1.0, clock=SYSTEM):
+        """open_transport() makes (does not open) the adapter; called again after it was lost.
+        events(event) is called on this thread for every event."""
         threading.Thread.__init__(self, name="kline-session", daemon=True)
-        self.serial_number = serial_number
+        self.make_transport = open_transport
+        self.clock = clock
         self.events = events
         self.sched = Scheduler(jobs, keepalive_s)
         self.echo_mode = echo_mode
@@ -36,7 +40,7 @@ class Session(threading.Thread):
         self.transport = None
         self.client = None
         self.connected = False
-        self.last_ok = 0.0          # perf_counter of last successful transaction
+        self.last_ok = 0.0          # clock.mono() of last successful transaction
         self.consecutive_fails = 0
         self.connects = 0
 
@@ -49,7 +53,7 @@ class Session(threading.Thread):
         self.sched.set_jobs(jobs)
 
     def post(self, *event):
-        self.events.put(event)
+        self.events(event)
 
     def status(self, text):
         log.info("STATUS %s", text)
@@ -60,11 +64,11 @@ class Session(threading.Thread):
         self.post("error", text)
 
     def sleep(self, s):
-        self._stop_evt.wait(s)
+        self.clock.wait(self._stop_evt, s)
 
     # ---- main loop -------------------------------------------------------
     def run(self):
-        log.info("session start serial=%s echo=%s", self.serial_number, self.echo_mode)
+        log.info("session start echo=%s", self.echo_mode)
         try:
             while not self._stop_evt.is_set():
                 try:
@@ -91,20 +95,19 @@ class Session(threading.Thread):
             log.info("session end; stats=%s", self.client.stats if self.client else None)
 
     def open_transport(self):
-        self.status("opening adapter %s" % self.serial_number)
-        if self.serial_number == "SIM":
-            from .sim import SimTransport
-            t = SimTransport()
-        else:
-            t = D2xxTransport(self.serial_number)
+        t = self.make_transport()
+        self.status("opening adapter %s" % t.serial_number)
         t.open()
         self.transport = t
-        self.client = kwp.KwpClient(t, echo_mode=self.echo_mode)
+        self.client = kwp.KwpClient(t, echo_mode=self.echo_mode, clock=self.clock)
 
     def drop_transport(self):
         self.connected = False
         if self.transport is not None:
-            self.transport.close()
+            try:
+                self.transport.close()
+            except Exception as e:
+                log.warning("close failed: %s", e)
         self.transport = None
 
     # ---- connect ---------------------------------------------------------
@@ -112,7 +115,7 @@ class Session(threading.Thread):
         for i in range(attempts):
             try:
                 self.client.ping()
-                self.last_ok = time.perf_counter()
+                self.last_ok = self.clock.mono()
                 return True
             except kwp.KwpError:
                 pass
@@ -127,7 +130,7 @@ class Session(threading.Thread):
         if self.try_ping(1):
             log.info("ECU answered without wake")
         else:
-            since = time.perf_counter() - self.last_ok
+            since = self.clock.mono() - self.last_ok
             if self.last_ok and since < REWAKE_WAIT_S:
                 wait = REWAKE_WAIT_S - since
                 self.status("waiting %.1fs for ECU K-line timeout before re-wake" % wait)
@@ -164,7 +167,7 @@ class Session(threading.Thread):
         except kwp.KwpError as e:
             self.error("identity read failed: %s" % e)
             return
-        self.last_ok = time.perf_counter()
+        self.last_ok = self.clock.mono()
         match = data[:5] == EXPECTED_ID_PREFIX
         log.info("ECU ID table 0x00 = %s (expected prefix %s -> %s)", kwp.hexs(data),
                  kwp.hexs(EXPECTED_ID_PREFIX), "MATCH" if match else "MISMATCH")
@@ -175,7 +178,7 @@ class Session(threading.Thread):
 
     # ---- polling ---------------------------------------------------------
     def poll_once(self):
-        now = time.perf_counter()
+        now = self.clock.mono()
         job = self.sched.pick(now)
         if job is None:
             if now - self.last_ok >= self.sched.keepalive_s:
@@ -190,7 +193,7 @@ class Session(threading.Thread):
         try:
             event = action(self.client)
             ok = True
-            self.last_ok = time.perf_counter()
+            self.last_ok = self.clock.mono()
             self.consecutive_fails = 0
             if event:
                 self.post(*event)
@@ -203,7 +206,7 @@ class Session(threading.Thread):
                 self.error("%d consecutive failures: reconnecting" % self.consecutive_fails)
                 self.connected = False
         if job is not None:
-            self.sched.finished(job, time.perf_counter(), ok)
+            self.sched.finished(job, self.clock.mono(), ok)
         stats = dict(self.client.stats)
         stats["echo"] = self.client.echo_seen
         stats["connects"] = self.connects

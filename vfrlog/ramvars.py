@@ -7,7 +7,7 @@ STOCK_VARS below are the stock image's variables in display order. EDIT HERE to 
 Every address must be in 0xFFFF0000..0xFFFFBFFF (checked at import).
 
 Variables of a modified image never go in this file: they come from a .vfrvars
-file (varfile.py, VARS.md) through install().
+file (varfile.py, VARS.md); Variables below joins the two.
 
 Cost: one 2-byte read is ~17 bytes on the wire, ~22-25 ms. 32-bit variables
 take two reads back to back, so a value that changes between them can tear.
@@ -94,23 +94,19 @@ STOCK_VARS = [
     RamVar("Ignition (stock)", "ign_retard_c4_front", 0xFFFF22FB, "u8"),
 ]
 
-RAM_VARS = []       # stock + custom, in display order; changed in place by install()
-BY_KEY = {}
-SIM_RAM = {}        # {address: byte}: what the simulator answers for custom variables
+
+class Variables:
+    """The RAM variables a logging run can read: stock plus those of a
+    varfile.VarSet (None = stock only), in display order. Never changed after
+    it is made: a run keeps the one it started with."""
+
+    def __init__(self, custom=None):
+        self.custom = custom
+        self.all = tuple(STOCK_VARS) + tuple(custom.variables if custom else ())
+        self.by_key = {v.key(): v for v in self.all}
+        self.sim = dict(custom.sim) if custom else {}       # {address: byte} the simulator answers
+        if len(self.by_key) != len(self.all):
+            raise ValueError("duplicate RAM variable names within a group")
 
 
-def install(custom=None):
-    """Use the stock variables plus those of a varfile.VarSet (None = stock only).
-    Not while a session or recording is running: they look variables up by key."""
-    new = STOCK_VARS + (custom.variables if custom else [])
-    by_key = {v.key(): v for v in new}
-    if len(by_key) != len(new):
-        raise ValueError("duplicate RAM variable names within a group")
-    RAM_VARS[:] = new
-    BY_KEY.clear()
-    BY_KEY.update(by_key)
-    SIM_RAM.clear()
-    SIM_RAM.update(custom.sim if custom else {})
-
-
-install()
+STOCK = Variables()

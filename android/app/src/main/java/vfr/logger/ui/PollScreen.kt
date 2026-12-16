@@ -46,9 +46,8 @@ import androidx.compose.ui.unit.dp
 import vfrlog.core.Fmt
 import vfrlog.core.PollConfig
 import vfrlog.core.RamVar
-import vfrlog.core.RamVars
 import vfrlog.core.Tables
-import vfrlog.core.VarSet
+import vfrlog.core.Variables
 
 /** Interval choices (s); 0 = as fast as possible. */
 private val INTERVALS = listOf(0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0)
@@ -72,17 +71,18 @@ fun PollScreen(
     ramRates: Map<String, Double>,
     onApply: (PollConfig) -> Unit,
     onBack: () -> Unit,
-    vars: VarSet?,
+    variables: Variables,
     varsPending: Boolean,
     onImportVars: () -> Unit,
     onRemoveVars: () -> Unit,
 ) {
-    var draft by remember(current, vars) { mutableStateOf(current) }
-    val dirty = draft.normalized() != current.normalized()
+    val vars = variables.custom
+    var draft by remember(current, variables) { mutableStateOf(current) }       // always normalized
+    val dirty = draft != current
     var askDiscard by remember { mutableStateOf(false) }
     var askRemove by remember { mutableStateOf(false) }
     val open = remember { mutableStateMapOf<String, Boolean>() }
-    val groups = remember(vars) { RamVars.ALL.groupBy { it.group } }
+    val groups = remember(variables) { variables.all.groupBy { it.group } }
     val leave = { if (dirty) askDiscard = true else onBack() }
 
     if (askDiscard) {
@@ -111,7 +111,7 @@ fun PollScreen(
                 title = { Text("Tables & RAM") },
                 navigationIcon = { TextButton(onClick = leave) { Text("←", style = MaterialTheme.typography.titleLarge) } },
                 actions = {
-                    TextButton(onClick = { onApply(draft.normalized()) }, enabled = dirty) {
+                    TextButton(onClick = { onApply(draft) }, enabled = dirty) {
                         Text("Apply", fontWeight = FontWeight.SemiBold)
                     }
                 },
@@ -123,12 +123,12 @@ fun PollScreen(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            item { Budget(draft, dirty, running, recording) }
+            item { Budget(draft, variables, dirty, running, recording) }
             item {
                 FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(onClick = { draft = PollConfig.DEFAULT.copy(ramKeys = draft.ramKeys) }, label = { Text("Defaults") })
                     for (p in vars?.presets ?: emptyList()) {
-                        AssistChip(onClick = { draft = draft.withPreset(p) }, label = { Text(p.name) })
+                        AssistChip(onClick = { draft = draft.withPreset(p).normalized(variables) }, label = { Text(p.name) })
                     }
                 }
             }
@@ -160,7 +160,7 @@ fun PollScreen(
             }
             item {
                 SettingRow(
-                    title = "Read RAM · ${draft.normalized().ramKeys.size} selected",
+                    title = "Read RAM · ${draft.ramKeys.size} selected",
                     checked = draft.ramEnabled,
                     onChecked = { on -> draft = draft.copy(ramEnabled = on) },
                     interval = draft.ramIntervalS,
@@ -181,7 +181,7 @@ fun PollScreen(
                             state = when (sel) { 0 -> ToggleableState.Off; vars.size -> ToggleableState.On; else -> ToggleableState.Indeterminate },
                             onClick = {
                                 val keys = vars.map { it.key }.toSet()
-                                draft = draft.copy(ramKeys = if (sel == vars.size) draft.ramKeys - keys else draft.ramKeys + keys).normalized()
+                                draft = draft.copy(ramKeys = if (sel == vars.size) draft.ramKeys - keys else draft.ramKeys + keys).normalized(variables)
                             },
                             enabled = draft.ramEnabled,
                         )
@@ -194,7 +194,7 @@ fun PollScreen(
                     items(vars, key = { "v:" + it.key }) { v ->
                         RamRow(v, v.key in draft.ramKeys, draft.ramEnabled,
                             if (running) ramRates[v.key] else null) { on ->
-                            draft = draft.copy(ramKeys = if (on) draft.ramKeys + v.key else draft.ramKeys - v.key).normalized()
+                            draft = draft.copy(ramKeys = if (on) draft.ramKeys + v.key else draft.ramKeys - v.key).normalized(variables)
                         }
                     }
                 }
@@ -205,8 +205,8 @@ fun PollScreen(
 }
 
 @Composable
-private fun Budget(c: PollConfig, dirty: Boolean, running: Boolean, recording: Boolean) {
-    val (load, fill) = c.lineLoad()
+private fun Budget(c: PollConfig, variables: Variables, dirty: Boolean, running: Boolean, recording: Boolean) {
+    val (load, fill) = c.lineLoad(variables)
     val over = load > 1.0
     Card(
         Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -221,7 +221,7 @@ private fun Budget(c: PollConfig, dirty: Boolean, running: Boolean, recording: B
             )
             if (over) Text("Over 100 %: the intervals will stretch.", color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium)
-            if (c.jobs().isEmpty()) Text("Nothing selected: the session only keeps the ECU awake.",
+            if (c.jobs(variables).isEmpty()) Text("Nothing selected: the session only keeps the ECU awake.",
                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             Text(
                 when {

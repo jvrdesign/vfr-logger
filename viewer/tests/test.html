@@ -58,6 +58,18 @@
       var g = rec.events[k] || {};
       ok(near(g.t, e[0]) && g.kind === e[1] && g.text === e[2], "event " + k + " " + JSON.stringify(g));
     });
+    // Two RAM groups with the same variable name: each graph has only its own reads.
+    var two = "t,time,src,ram.shared,ram.Other.shared\r\n" +
+      "1,,ram.shared,1,\r\n2,,ram.Other.shared,1,5\r\n3,,ram.shared,2,5\r\n";
+    var twoUnits = "column,unit,source,note,src\r\nram.shared,,,,ram.shared\r\nram.Other.shared,,,,ram.Other.shared\r\n";
+    var sr = VfrCore.buildRecording("two", two, twoUnits, "").channels;
+    ok(Array.from(sr[0].times).join() === "1,3" && Array.from(sr[1].times).join() === "2", "shared name: own samples only, got " +
+      Array.from(sr[0].times) + " / " + Array.from(sr[1].times));
+    // Recordings from before .units.csv had a src column still open.
+    var old = VfrCore.buildRecording("old", "t,time,src,16.rpm,ram.shared,ram.Other.shared\r\n1,,16,900,,\r\n2,,ram.shared,900,1,\r\n",
+      "column,unit,source,note\r\n16.rpm,rpm,table 0x16,\r\n", "").channels;
+    ok(old[0].count === 1 && old[0].unit === "rpm" && old[1].values[0] === 1 && old[2].src === "ram.shared", "old recording without src in .units.csv");
+
     ok(rec.channels.some(function (ch) { return ch.name === "gps.lat" && ch.count === 3; }), "gps.lat has 3 fixes (one before Record dropped)");
 
     // readFiles copies the list before reading: an <input type=file> FileList empties when the

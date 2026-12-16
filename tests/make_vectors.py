@@ -3,8 +3,8 @@ Kotlin port (android/core VectorsTest) must reproduce byte for byte.
 
     .venv\\Scripts\\python tests\\make_vectors.py
 
-Run it after any change to vfrlog/tables.py, vfrlog/ramvars.py, varfile.py, example.vfrvars, kwp framing
-or recorder.number(); test_core.Vectors fails until vectors.json is current,
+Run it after any change to vfrlog/tables.py, ramvars.py, varfile.py, pollconfig.py, layout.py,
+recorder.py, example.vfrvars or kwp framing; test_core.Vectors fails until vectors.json is current,
 and the Kotlin VectorsTest then fails until the Kotlin port matches.
 Deterministic: fixed payloads plus a seeded RNG.
 """
@@ -18,8 +18,10 @@ import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-from vfrlog import kwp, ramvars, varfile                # noqa: E402
-from vfrlog.ramvars import BY_KEY, RAM_VARS             # noqa: E402
+from vfrlog import kwp, pollconfig, varfile             # noqa: E402
+from vfrlog.layout import RecordingLayout               # noqa: E402
+from vfrlog.pollconfig import PollConfig, TableSetting  # noqa: E402
+from vfrlog.ramvars import Variables                    # noqa: E402
 from vfrlog.recorder import Recorder, number            # noqa: E402
 from vfrlog.tables import EXPECTED_ID_PREFIX, TABLES    # noqa: E402
 
@@ -27,11 +29,9 @@ PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vectors.json")
 EXAMPLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "example.vfrvars")
 
 
-def install_example():
-    """Tests run with the stock variables plus tests/example.vfrvars, never with a private file."""
-    custom = varfile.load(EXAMPLE)
-    ramvars.install(custom)
-    return custom
+# Tests run with the stock variables plus tests/example.vfrvars, never with a private file.
+VARIABLES = Variables(varfile.load(EXAMPLE))
+BY_KEY = VARIABLES.by_key
 
 
 def hexs(b):
@@ -111,7 +111,7 @@ def recording_vector(rng, gps=False):
     d = tempfile.mkdtemp()
     try:
         rec = Recorder(d)
-        base = rec.start(REC_TABLES, REC_RAM, t0=REC_T0, gps=gps)
+        base = rec.start(RecordingLayout(REC_TABLES, REC_RAM, VARIABLES, gps), t0=REC_T0)
         for kind, ident, data, dt in events:
             ts = REC_T0 + dt
             if kind == "table":
@@ -133,6 +133,30 @@ def recording_vector(rng, gps=False):
     files["raw.csv"] = blank_time(files["raw.csv"])
     return {"t0": REC_T0, "tables": REC_TABLES, "ram": REC_RAM, "gps": gps,
             "events": [list(e) for e in events], "files": files}
+
+
+def poll_cases():
+    """Selections and what must follow from them: jobs, recorded tables and variables, line budget."""
+    d = pollconfig.DEFAULT
+    long, a, b = "Demo (example)/demo_s32", "Demo (example)/demo_u16", "Demo (example)/shared"
+    no_tables = tuple(t._replace(enabled=False) for t in d.tables)
+    configs = [
+        d,
+        PollConfig(no_tables, True, 0.05, (long, b, a, "nope/unknown", b)),     # unknown, twice, other order
+        PollConfig(no_tables, False, 0.05, (long, a)),                          # RAM off: selection kept, not polled
+        PollConfig((TableSetting(0x16, False, 0.0), TableSetting(0x21, True, 0.5), TableSetting(0xD0, True, 0.0),
+                    TableSetting(0xD1, True, 0.02)), True, 0.0, (a, "Ignition (stock)/ign_base_map")),
+        PollConfig(no_tables, True, 0.0, ()),
+    ]
+    out = []
+    for c in configs:
+        n = c.normalized(VARIABLES)
+        load, fill = c.line_load(VARIABLES)
+        out.append({"tables": [list(t) for t in c.tables], "ram_enabled": c.ram_enabled,
+                    "ram_interval_s": c.ram_interval_s, "ram_keys": list(c.ram_keys),
+                    "normalized_keys": list(n.ram_keys), "record_tables": n.record_tables, "record_ram": n.record_ram,
+                    "jobs": [[j.name, j.interval_s] for j in c.jobs(VARIABLES)], "load": load, "fill": fill})
+    return out
 
 
 def bad_var_files():
@@ -174,7 +198,7 @@ def bad_var_files():
 
 
 def build():
-    custom = install_example()
+    custom = VARIABLES.custom
     rng = random.Random(1200)
     frames = []
     for msg_type, payload in ((0xFE, [0x72]), (0x0E, [0x72]), (0x72, [0x71, 0x16]),
@@ -194,7 +218,7 @@ def build():
                        "fields": [field_meta(f) for f in t.fields], "cases": cases})
 
     ram = []
-    for v in RAM_VARS:
+    for v in VARIABLES.all:
         cases = []
         reads = len(v.read_plan())
         chunk_sets = [[b"\x00\x00"] * reads, [b"\xff\xff"] * reads, [b"\x80\x00"] * reads, [b"\x7f\xff"] * reads]
@@ -214,6 +238,7 @@ def build():
             "var_file": {"name": custom.name, "count": len(custom.variables),
                          "presets": [list(p) for p in custom.presets],
                          "sim": [[a, b] for a, b in sorted(custom.sim.items())]},
+            "poll": poll_cases(),
             "bad_var_files": bad_var_files(),
             "recording": recording_vector(random.Random(1201)),
             "recording_gps": recording_vector(random.Random(1202), gps=True)}

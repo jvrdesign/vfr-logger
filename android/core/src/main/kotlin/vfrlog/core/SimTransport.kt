@@ -11,25 +11,65 @@ class SimTransport(
     override val name: String = "SIM",
     private val echo: Boolean = true,
     private val replyDelayS: Double = 0.005,
+    private val ram: Map<Long, Int> = emptyMap(),      // address -> byte for custom variables (Variables.sim)
+    private val clock: Clock = Clock,
 ) : Transport {
+    /** What is broken at the moment. */
+    enum class Fault {
+        ECU_OFF,         // ignition off: adapter fine, no replies, link lost
+        NO_12V,          // K-line side unpowered: RXD stuck low
+        NOT_FOLLOWING,   // K-line pulled up but not driven: RXD stuck high
+        UNPLUGGED,       // no adapter
+    }
+
+    companion object {
+        /** The ECU drops a silent link after this, and only then accepts a wake. */
+        const val LINK_TIMEOUT_S = 5.5
+    }
+
+    var fault: Fault? = null
+    private var heard = Double.NEGATIVE_INFINITY       // time of the last request the ECU took
+
+    /** Tests: time of every wake. */
+    val wakes = mutableListOf<Double>()
+
     private var rx = ByteArray(0)
     private var readyAt = 0.0
     private var opened = false
     private var awake = false
     var corruptNext = 0      // tests: number of replies to corrupt
     var dropNext = 0         // tests: number of replies to drop
-    private val t0 = Clock.wall()
+    private val t0 = clock.wall()
 
     /** Tests: every frame written, in order. */
     val sent = mutableListOf<ByteArray>()
 
-    override fun open() { opened = true }
+    private fun checkPlugged() {
+        if (fault == Fault.UNPLUGGED) throw TransportException("simulated adapter is unplugged")
+    }
+
+    override fun open() {
+        checkPlugged()
+        opened = true
+    }
+
     override fun close() { opened = false }
     override fun isOpen() = opened
 
     override fun wake(lowS: Double, highS: Double): WakeResult {
-        awake = true
-        return WakeResult(lowS * 1000, highS * 1000, 0.0, 0xFC, 0xFF)
+        checkPlugged()
+        val now = clock.mono()
+        wakes.add(now)
+        if (fault == null && now - heard >= LINK_TIMEOUT_S) {
+            awake = true
+            heard = now
+        }
+        val (low, high) = when (fault) {
+            Fault.NO_12V -> 0xFC to 0xFD
+            Fault.NOT_FOLLOWING -> 0xFE to 0xFF
+            else -> 0xFC to 0xFF
+        }
+        return WakeResult(lowS * 1000, highS * 1000, 0.0, low, high)
     }
 
     override fun pins() = 0xFF
@@ -42,8 +82,13 @@ class SimTransport(
 
     override fun write(data: ByteArray) {
         sent.add(data.copyOf())
+        checkPlugged()
+        if (fault == Fault.NO_12V || fault == Fault.NOT_FOLLOWING) return      // not even the echo comes back
         if (echo) rx += data
+        val now = clock.mono()
+        if (fault == Fault.ECU_OFF || now - heard > LINK_TIMEOUT_S) awake = false
         var reply = (if (awake) respond(data) else null) ?: return
+        heard = now
         if (dropNext > 0) {
             dropNext -= 1
             return
@@ -52,15 +97,15 @@ class SimTransport(
             corruptNext -= 1
             reply = reply.copyOf().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() }
         }
-        readyAt = Clock.mono() + replyDelayS
+        readyAt = clock.mono() + replyDelayS
         rx += reply
     }
 
     override fun read(n: Int, timeoutS: Double): ByteArray {
         // Echo bytes are immediate; reply bytes appear after replyDelayS.
-        val deadline = Clock.mono() + timeoutS
-        while (rx.size < n && Clock.mono() < deadline) Clock.sleep(0.001)
-        if (Clock.mono() < readyAt) Clock.sleep(maxOf(0.0, minOf(readyAt, deadline) - Clock.mono()))
+        val deadline = clock.mono() + timeoutS
+        while (rx.size < n && clock.mono() < deadline) clock.sleep(0.001)
+        if (clock.mono() < readyAt) clock.sleep(maxOf(0.0, minOf(readyAt, deadline) - clock.mono()))
         val k = minOf(n, rx.size)
         val out = rx.copyOf(k)
         rx = rx.copyOfRange(k, rx.size)
@@ -85,7 +130,7 @@ class SimTransport(
 
     /** Fake RAM: a few stock variables, the "sim" values of a .vfrvars file, everything else 0. */
     private fun ramByte(addr: Long): Int {
-        val t = Clock.wall() - t0
+        val t = clock.wall() - t0
         val spd = ((100 + 5 * sin(t)) * 128).toLong()            // VSS counts
         val words = mapOf(
             0xFFFF2472L to 4000L,                                 // rpm
@@ -93,11 +138,11 @@ class SimTransport(
         )
         for ((base, v) in words) if (addr >= base && addr < base + 2) return ((v shr (8 * (1 - (addr - base)).toInt())) and 0xFF).toInt()
         if (addr == 0xFFFF2046L) return if (sin(t) > 0) 1 else 0  // map_sel_tps
-        return RamVars.custom?.sim?.get(addr) ?: 0
+        return ram[addr] ?: 0
     }
 
     private fun table(tid: Int): ByteArray {
-        val t = Clock.wall() - t0
+        val t = clock.wall() - t0
         fun b(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
         return when (tid) {
             0x00 -> b(0x01, 0x01, 0x19, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00)

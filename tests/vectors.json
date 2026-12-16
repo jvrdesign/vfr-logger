@@ -10721,6 +10721,262 @@
    ]
   ]
  },
+ "poll": [
+  {
+   "tables": [
+    [
+     22,
+     true,
+     0.0
+    ],
+    [
+     33,
+     true,
+     0.25
+    ],
+    [
+     208,
+     true,
+     0.25
+    ],
+    [
+     209,
+     true,
+     0.1
+    ]
+   ],
+   "ram_enabled": true,
+   "ram_interval_s": 0.0,
+   "ram_keys": [],
+   "normalized_keys": [],
+   "record_tables": [
+    22,
+    33,
+    208,
+    209
+   ],
+   "record_ram": [],
+   "jobs": [
+    [
+     "tbl16",
+     0.0
+    ],
+    [
+     "tbl21",
+     0.25
+    ],
+    [
+     "tblD0",
+     0.25
+    ],
+    [
+     "tblD1",
+     0.1
+    ]
+   ],
+   "load": 0.54264,
+   "fill": 1
+  },
+  {
+   "tables": [
+    [
+     22,
+     false,
+     0.0
+    ],
+    [
+     33,
+     false,
+     0.25
+    ],
+    [
+     208,
+     false,
+     0.25
+    ],
+    [
+     209,
+     false,
+     0.1
+    ]
+   ],
+   "ram_enabled": true,
+   "ram_interval_s": 0.05,
+   "ram_keys": [
+    "Demo (example)/demo_s32",
+    "Demo (example)/shared",
+    "Demo (example)/demo_u16",
+    "nope/unknown",
+    "Demo (example)/shared"
+   ],
+   "normalized_keys": [
+    "Demo (example)/demo_s32",
+    "Demo (example)/demo_u16",
+    "Demo (example)/shared"
+   ],
+   "record_tables": [],
+   "record_ram": [
+    "Demo (example)/demo_s32",
+    "Demo (example)/demo_u16",
+    "Demo (example)/shared"
+   ],
+   "jobs": [
+    [
+     "ram:Demo (example)/demo_s32",
+     0.05
+    ],
+    [
+     "ram:Demo (example)/demo_u16",
+     0.05
+    ],
+    [
+     "ram:Demo (example)/shared",
+     0.05
+    ]
+   ],
+   "load": 1.8656,
+   "fill": 0
+  },
+  {
+   "tables": [
+    [
+     22,
+     false,
+     0.0
+    ],
+    [
+     33,
+     false,
+     0.25
+    ],
+    [
+     208,
+     false,
+     0.25
+    ],
+    [
+     209,
+     false,
+     0.1
+    ]
+   ],
+   "ram_enabled": false,
+   "ram_interval_s": 0.05,
+   "ram_keys": [
+    "Demo (example)/demo_s32",
+    "Demo (example)/demo_u16"
+   ],
+   "normalized_keys": [
+    "Demo (example)/demo_s32",
+    "Demo (example)/demo_u16"
+   ],
+   "record_tables": [],
+   "record_ram": [],
+   "jobs": [],
+   "load": 0.0,
+   "fill": 0
+  },
+  {
+   "tables": [
+    [
+     22,
+     false,
+     0.0
+    ],
+    [
+     33,
+     true,
+     0.5
+    ],
+    [
+     208,
+     true,
+     0.0
+    ],
+    [
+     209,
+     true,
+     0.02
+    ]
+   ],
+   "ram_enabled": true,
+   "ram_interval_s": 0.0,
+   "ram_keys": [
+    "Demo (example)/demo_u16",
+    "Ignition (stock)/ign_base_map"
+   ],
+   "normalized_keys": [
+    "Ignition (stock)/ign_base_map",
+    "Demo (example)/demo_u16"
+   ],
+   "record_tables": [
+    33,
+    208,
+    209
+   ],
+   "record_ram": [
+    "Ignition (stock)/ign_base_map",
+    "Demo (example)/demo_u16"
+   ],
+   "jobs": [
+    [
+     "tbl21",
+     0.5
+    ],
+    [
+     "tblD0",
+     0.0
+    ],
+    [
+     "tblD1",
+     0.02
+    ],
+    [
+     "ram:Ignition (stock)/ign_base_map",
+     0.0
+    ],
+    [
+     "ram:Demo (example)/demo_u16",
+     0.0
+    ]
+   ],
+   "load": 1.41232,
+   "fill": 3
+  },
+  {
+   "tables": [
+    [
+     22,
+     false,
+     0.0
+    ],
+    [
+     33,
+     false,
+     0.25
+    ],
+    [
+     208,
+     false,
+     0.25
+    ],
+    [
+     209,
+     false,
+     0.1
+    ]
+   ],
+   "ram_enabled": true,
+   "ram_interval_s": 0.0,
+   "ram_keys": [],
+   "normalized_keys": [],
+   "record_tables": [],
+   "record_ram": [],
+   "jobs": [],
+   "load": 0.0,
+   "fill": 0
+  }
+ ],
  "bad_var_files": [
   [
    "{\"type\": \"other\", \"version\": 1, \"name\": \"bad\", \"variables\": []}",
@@ -11127,7 +11383,7 @@
   ],
   "files": {
    "csv": "t,time,src,16.rpm,16.aps1_v,16.aps2_v,16.aps1,16.aps2,16.aps_pct,16.tps1_v,16.tps2_v,16.tps1,16.tps2,16.tps_pct,16.etv_cmd,16.ect_v,16.ect,16.iat_v,16.iat,16.map_v,16.map,16.ff17,16.ff18,16.batt,16.speed,16.inj,16.ign,16.etv_temp,21.o2_1,21.trim_1,21.heater_en_1,21.o2_2,21.trim_2,21.heater_en_2,D0.dtc_count,D0.knock_1,D0.knock_2,D0.ign_retard_c1,D0.ign_retard_c2,D0.exh_pos_v,D0.exh_target,D0.exh_duty,D0.fuel_c1,D0.oil_v,D1.clutch,D1.sidestand,D1.sw_unknown,D1.gear,D1.gear_bits,D1.neutral,D1.inj_ok,D1.status_b2,D1.status_b3,D1.fan,ram.demo_s16,ram.demo_s32,ram.ign_base_map,ram.shared,ram.Other/two.shared\r\n0.050,,16,25438,3.67,1.33,198,229,126,0.41,4.12,18,58,11,153,4.34,59,2.77,90,1.43,144,85,168,15.8,196,242.748,2.5,43281,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,\r\n0.100,,21,25438,3.67,1.33,198,229,126,0.41,4.12,18,58,11,153,4.34,59,2.77,90,1.43,144,85,168,15.8,196,242.748,2.5,43281,2.29,106,178,2.40,108,131,,,,,,,,,,,,,,,,,,,,,,,,,\r\n0.150,,D0,25438,3.67,1.33,198,229,126,0.41,4.12,18,58,11,153,4.34,59,2.77,90,1.43,144,85,168,15.8,196,242.748,2.5,43281,2.29,106,178,2.40,108,131,197,98,216,185,236,4.26,51,16,28079,3.16,,,,,,,,,,,,,,,\r\n0.160,,ram.demo_s16,25438,3.67,1.33,198,229,126,0.41,4.12,18,58,11,153,4.34,59,2.77,90,1.43,144,85,168,15.8,196,242.748,2.5,43281,2.29,106,178,2.40,108,131,197,98,216,185,236,4.26,51,16,28079,3.16,,,,,,,,,,,188.84,,,,\r\n0.200,,D1,25438,3.67,1.33,198,229,126,0.41,4.12,18,58,11,153,4.34,59,2.77,90,1.43,144,85,168,15.8,196,242.748,2.5,43281,2.29,106,178,2.40,108,131,197,98,216,185,236,4.26,51,16,28079,3.16,1,1,0,3,212,0,1,0,0,143,188.84,,,,\r\n0.250,,16,4386,2.71,1.99,225,242,143,0.55,1.09,82,54,49,186,1.43,-19,3.89,47,3.50,97,238,3,24.6,196,103.032,-36.0,4138,2.29,106,178,2.40,108,131,197,98,216,185,236,4.26,51,16,28079,3.16,1,1,0,3,212,0,1,0,0,143,188.84,,,,\r\n0.300,,21,4386,2.71,1.99,225,242,143,0.55,1.09,82,54,49,186,1.43,-19,3.89,47,3.50,97,238,3,24.6,196,103.032,-36.0,4138,1.31,198,183,3.93,151,168,197,98,216,185,236,4.26,51,16,28079,3.16,1,1,0,3,212,0,1,0,0,143,188.84,,,,\r\n0.310,,ram.demo_s32,4386,2.71,1.99,225,242,143,0.55,1.09,82,54,49,186,1.43,-19,3.89,47,3.50,97,238,3,24.6,196,103.032,-36.0,4138,1.31,198,183,3.93,151,168,197,98,216,185,236,4.26,51,16,28079,3.16,1,1,0,3,212,0,1,0,0,143,188.84,2063825667,,,\r\n0.350,,D0,4386,2.71,1.99,225,242,143,0.55,1.09,82,54,49,186,1.43,-19,3.89,47,3.50,97,238,3,24.6,196,103.032,-36.0,4138,1.31,198,183,3.93,151,168,120,141,161,120,109,2.44,200,124,23693,3.20,1,1,0,3,212,0,1,0,0,143,188.84,2063825667,,,\r\n0.400,,D1,4386,2.71,1.99,225,242,143,0.55,1.09,82,54,49,186,1.43,-19,3.89,47,3.50,97,238,3,24.6,196,103.032,-36.0,4138,1.31,198,183,3.93,151,168,120,141,161,120,109,2.44,200,124,23693,3.20,1,1,1,1,83,0,1,0,0,50,188.84,2063825667,,,\r\n0.450,,16,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.31,198,183,3.93,151,168,120,141,161,120,109,2.44,200,124,23693,3.20,1,1,1,1,83,0,1,0,0,50,188.84,2063825667,,,\r\n0.460,,ram.ign_base_map,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.31,198,183,3.93,151,168,120,141,161,120,109,2.44,200,124,23693,3.20,1,1,1,1,83,0,1,0,0,50,188.84,2063825667,10.0,,\r\n0.500,,21,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.66,181,168,4.94,146,92,120,141,161,120,109,2.44,200,124,23693,3.20,1,1,1,1,83,0,1,0,0,50,188.84,2063825667,10.0,,\r\n0.550,,D0,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.66,181,168,4.94,146,92,165,62,107,183,95,4.80,107,214,20261,0.70,1,1,1,1,83,0,1,0,0,50,188.84,2063825667,10.0,,\r\n0.600,,D1,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.66,181,168,4.94,146,92,165,62,107,183,95,4.80,107,214,20261,0.70,1,1,1,0,34,1,0,0,1,56,188.84,2063825667,10.0,,\r\n0.610,,ram.shared,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.66,181,168,4.94,146,92,165,62,107,183,95,4.80,107,214,20261,0.70,1,1,1,0,34,1,0,0,1,56,188.84,2063825667,10.0,245,\r\n0.700,,D1,39167,1.23,4.65,49,214,31,4.82,4.22,138,247,83,13,1.89,116,2.77,50,1.05,4,29,81,7.1,83,234.220,55.0,3454,1.66,181,168,4.94,146,92,165,62,107,183,95,4.80,107,214,20261,0.70,0,0,0,,0,0,0,0,0,0,188.84,2063825667,10.0,245,\r\n0.750,,16,0,0.00,0.00,0,0,0,0.00,0.00,0,0,0,,,,,,,,,,,,,,,1.66,181,168,4.94,146,92,165,62,107,183,95,4.80,107,214,20261,0.70,0,0,0,,0,0,0,0,0,0,188.84,2063825667,10.0,245,\r\n",
-   "units.csv": "column,unit,source,note\r\n16.rpm,rpm,table 0x16,\r\n16.aps1_v,V,table 0x16,grip sensor 1 raw\r\n16.aps2_v,V,table 0x16,grip sensor 2 raw\r\n16.aps1,raw,table 0x16,grip 1: 0 closed .. 157 full (bike-observed)\r\n16.aps2,raw,table 0x16,grip 2: 0 closed .. 158 full (bike-observed)\r\n16.aps_pct,%,table 0x16,grip 1 as % of observed full scale\r\n16.tps1_v,V,table 0x16,\r\n16.tps2_v,V,table 0x16,\r\n16.tps1,raw,table 0x16,throttle 1: ~5 closed .. 166 WOT (bike-observed)\r\n16.tps2,raw,table 0x16,throttle 2: ~5 closed .. 165 WOT (bike-observed)\r\n16.tps_pct,%,table 0x16,throttle 1 as % of observed WOT\r\n16.etv_cmd,raw,table 0x16,~6 closed .. 211 WOT\r\n16.ect_v,V,table 0x16,\r\n16.ect,C,table 0x16,\r\n16.iat_v,V,table 0x16,\r\n16.iat,C,table 0x16,\r\n16.map_v,V,table 0x16,\r\n16.map,kPa,table 0x16,\r\n16.ff17,raw,table 0x16,constant 0xFF\r\n16.ff18,raw,table 0x16,constant 0xFF\r\n16.batt,V,table 0x16,\r\n16.speed,km/h,table 0x16,\r\n16.inj,ms,table 0x16,scale not confirmed; ~3.7 ms at cold idle\r\n16.ign,deg,table 0x16,0.0 = engine static (0x80)\r\n16.etv_temp,raw,table 0x16,\"unknown value; drops after start, then rises\"\r\n21.o2_1,V,table 0x21,\"bank 1 sensor, 8-bit ADC\"\r\n21.trim_1,raw,table 0x21,\"bank 1 trim word, high byte\"\r\n21.heater_en_1,,table 0x21,bank 1 heater control enabled\r\n21.o2_2,V,table 0x21,\"bank 2 sensor, 8-bit ADC\"\r\n21.trim_2,raw,table 0x21,\"bank 2 trim word, high byte\"\r\n21.heater_en_2,,table 0x21,bank 2 heater control enabled\r\nD0.dtc_count,hex,table 0xD0,active DTCs | 0x80; only written when nonzero\r\nD0.knock_1,raw,table 0xD0,knock IC channel 1 level >>2\r\nD0.knock_2,raw,table 0xD0,knock IC channel 2 level >>2\r\nD0.ign_retard_c1,raw,table 0xD0,\"ignition retard map, cyl 1 (front) (scaled x1.15)\"\r\nD0.ign_retard_c2,raw,table 0xD0,\"ignition retard map, cyl 2 (rear) (scaled x1.15)\"\r\nD0.exh_pos_v,V,table 0xD0,exhaust valve servo position\r\nD0.exh_target,raw,table 0xD0,exhaust valve target\r\nD0.exh_duty,raw,table 0xD0,exhaust valve duty /250\r\nD0.fuel_c1,raw,table 0xD0,\"cyl 1 fuel map value >>2 (IAP or TPS map, see RAM)\"\r\nD0.oil_v,V,table 0xD0,\"oil pressure input, raw\"\r\nD1.clutch,,table 0xD1,\"1 = clutch pulled or in neutral (start interlock); 0 = in gear, clutch out\"\r\nD1.sidestand,,table 0xD1,\r\nD1.sw_unknown,,table 0xD1,unknown input\r\nD1.gear,,table 0xD1,from gear switches; -- = between gears\r\nD1.gear_bits,hex,table 0xD1,\"raw: b0-4 gears 1-5, b5 neutral, b7 gear 6\"\r\nD1.neutral,,table 0xD1,\r\nD1.inj_ok,,table 0xD1,injectors OK\r\nD1.status_b2,,table 0xD1,unknown\r\nD1.status_b3,,table 0xD1,unknown\r\nD1.fan,,table 0xD1,\r\nram.demo_s16,km/h,RAM FFFFA010 s16,\"scaled, signed\"\r\nram.demo_s32,,RAM FFFFA020 s32,\"two reads, \"\"quoted\"\" note\"\r\nram.ign_base_map,deg,RAM FFFF2260 u8,advance from the map; scale not confirmed\r\nram.shared,,RAM FFFFA001 u8,\r\nram.Other/two.shared,°C,RAM FFFFA002 s8,\r\n",
+   "units.csv": "column,unit,source,note,src\r\n16.rpm,rpm,table 0x16,,16\r\n16.aps1_v,V,table 0x16,grip sensor 1 raw,16\r\n16.aps2_v,V,table 0x16,grip sensor 2 raw,16\r\n16.aps1,raw,table 0x16,grip 1: 0 closed .. 157 full (bike-observed),16\r\n16.aps2,raw,table 0x16,grip 2: 0 closed .. 158 full (bike-observed),16\r\n16.aps_pct,%,table 0x16,grip 1 as % of observed full scale,16\r\n16.tps1_v,V,table 0x16,,16\r\n16.tps2_v,V,table 0x16,,16\r\n16.tps1,raw,table 0x16,throttle 1: ~5 closed .. 166 WOT (bike-observed),16\r\n16.tps2,raw,table 0x16,throttle 2: ~5 closed .. 165 WOT (bike-observed),16\r\n16.tps_pct,%,table 0x16,throttle 1 as % of observed WOT,16\r\n16.etv_cmd,raw,table 0x16,~6 closed .. 211 WOT,16\r\n16.ect_v,V,table 0x16,,16\r\n16.ect,C,table 0x16,,16\r\n16.iat_v,V,table 0x16,,16\r\n16.iat,C,table 0x16,,16\r\n16.map_v,V,table 0x16,,16\r\n16.map,kPa,table 0x16,,16\r\n16.ff17,raw,table 0x16,constant 0xFF,16\r\n16.ff18,raw,table 0x16,constant 0xFF,16\r\n16.batt,V,table 0x16,,16\r\n16.speed,km/h,table 0x16,,16\r\n16.inj,ms,table 0x16,scale not confirmed; ~3.7 ms at cold idle,16\r\n16.ign,deg,table 0x16,0.0 = engine static (0x80),16\r\n16.etv_temp,raw,table 0x16,\"unknown value; drops after start, then rises\",16\r\n21.o2_1,V,table 0x21,\"bank 1 sensor, 8-bit ADC\",21\r\n21.trim_1,raw,table 0x21,\"bank 1 trim word, high byte\",21\r\n21.heater_en_1,,table 0x21,bank 1 heater control enabled,21\r\n21.o2_2,V,table 0x21,\"bank 2 sensor, 8-bit ADC\",21\r\n21.trim_2,raw,table 0x21,\"bank 2 trim word, high byte\",21\r\n21.heater_en_2,,table 0x21,bank 2 heater control enabled,21\r\nD0.dtc_count,hex,table 0xD0,active DTCs | 0x80; only written when nonzero,D0\r\nD0.knock_1,raw,table 0xD0,knock IC channel 1 level >>2,D0\r\nD0.knock_2,raw,table 0xD0,knock IC channel 2 level >>2,D0\r\nD0.ign_retard_c1,raw,table 0xD0,\"ignition retard map, cyl 1 (front) (scaled x1.15)\",D0\r\nD0.ign_retard_c2,raw,table 0xD0,\"ignition retard map, cyl 2 (rear) (scaled x1.15)\",D0\r\nD0.exh_pos_v,V,table 0xD0,exhaust valve servo position,D0\r\nD0.exh_target,raw,table 0xD0,exhaust valve target,D0\r\nD0.exh_duty,raw,table 0xD0,exhaust valve duty /250,D0\r\nD0.fuel_c1,raw,table 0xD0,\"cyl 1 fuel map value >>2 (IAP or TPS map, see RAM)\",D0\r\nD0.oil_v,V,table 0xD0,\"oil pressure input, raw\",D0\r\nD1.clutch,,table 0xD1,\"1 = clutch pulled or in neutral (start interlock); 0 = in gear, clutch out\",D1\r\nD1.sidestand,,table 0xD1,,D1\r\nD1.sw_unknown,,table 0xD1,unknown input,D1\r\nD1.gear,,table 0xD1,from gear switches; -- = between gears,D1\r\nD1.gear_bits,hex,table 0xD1,\"raw: b0-4 gears 1-5, b5 neutral, b7 gear 6\",D1\r\nD1.neutral,,table 0xD1,,D1\r\nD1.inj_ok,,table 0xD1,injectors OK,D1\r\nD1.status_b2,,table 0xD1,unknown,D1\r\nD1.status_b3,,table 0xD1,unknown,D1\r\nD1.fan,,table 0xD1,,D1\r\nram.demo_s16,km/h,RAM FFFFA010 s16,\"scaled, signed\",ram.demo_s16\r\nram.demo_s32,,RAM FFFFA020 s32,\"two reads, \"\"quoted\"\" note\",ram.demo_s32\r\nram.ign_base_map,deg,RAM FFFF2260 u8,advance from the map; scale not confirmed,ram.ign_base_map\r\nram.shared,,RAM FFFFA001 u8,,ram.shared\r\nram.Other/two.shared,°C,RAM FFFFA002 s8,,ram.Other/two.shared\r\n",
    "raw.csv": "t,time,kind,id,addr,data\r\n0.000,,layout,,,16.rpm 16.aps1_v 16.aps2_v 16.aps1 16.aps2 16.aps_pct 16.tps1_v 16.tps2_v 16.tps1 16.tps2 16.tps_pct 16.etv_cmd 16.ect_v 16.ect 16.iat_v 16.iat 16.map_v 16.map 16.ff17 16.ff18 16.batt 16.speed 16.inj 16.ign 16.etv_temp 21.o2_1 21.trim_1 21.heater_en_1 21.o2_2 21.trim_2 21.heater_en_2 D0.dtc_count D0.knock_1 D0.knock_2 D0.ign_retard_c1 D0.ign_retard_c2 D0.exh_pos_v D0.exh_target D0.exh_duty D0.fuel_c1 D0.oil_v D1.clutch D1.sidestand D1.sw_unknown D1.gear D1.gear_bits D1.neutral D1.inj_ok D1.status_b2 D1.status_b3 D1.fan ram.demo_s16 ram.demo_s32 ram.ign_base_map ram.shared ram.Other/two.shared\r\n0.010,,status,,,\"ECU answered ping (connect #1, echo=True)\"\r\n0.050,,table,16,,63 5E BC 44 C6 E5 15 D3 12 3A 99 DE 63 8E 82 49 90 55 A8 9E C4 EA 0F 85 A9 11\r\n0.100,,table,21,,75 6A B2 7B 6C 83\r\n0.150,,table,D0,,C5 62 D8 B9 EC DA 33 10 1B EB F2 6D AF E7 BF 9F 9D 5B E3 A2\r\n0.160,,ram,Demo (example)/demo_s16,FFFFA010,24172\r\n0.200,,table,D1,,23 1A D4 42 71 8F\r\n0.250,,table,16,,11 22 8B 66 E1 F2 1C 38 52 36 BA 49 15 C7 57 B3 61 EE 03 F6 C4 63 58 38 10 2A\r\n0.300,,table,21,,43 C6 B7 C9 97 A8\r\n0.310,,ram,Demo (example)/demo_s32,FFFFA020,2063825667\r\n0.350,,table,D0,,78 8D A1 78 6D 7D C8 7C 67 85 08 5C 8D BE 86 3D F8 A5 60 A4\r\n0.400,,table,D1,,FF 39 53 0E F3 32\r\n0.450,,table,16,,98 FF 3F EE 31 D6 F7 D8 8A F7 0D 61 9C 8E 5A 36 04 1D 51 47 53 E1 D6 EE 0D 7E\r\n0.460,,ram,Ignition (stock)/ign_base_map,FFFF2260,50\r\n0.500,,table,21,,55 B5 A8 FD 92 5C\r\n0.550,,table,D0,,A5 3E 6B B7 5F F6 6B D6 40 C3 D6 4F 25 EF 36 F1 DA 69 F9 24\r\n0.600,,table,D1,,5F A6 22 84 D8 38\r\n0.610,,ram,Demo (example)/shared,FFFFA001,245\r\n0.700,,table,D1,,00 00 00 00 00 00\r\n0.750,,table,16,,00 00 00 00 00 00 00 00 00 00\r\n0.800,,error,,,\"tbl16 failed [timeout] after 250.0ms: x, \"\"quoted\"\" | TX=72 05 71 16 62\"\r\n0.850,,table,10,,\r\n"
   }
  },
@@ -11335,7 +11591,7 @@
   ],
   "files": {
    "csv": "t,time,src,16.rpm,16.aps1_v,16.aps2_v,16.aps1,16.aps2,16.aps_pct,16.tps1_v,16.tps2_v,16.tps1,16.tps2,16.tps_pct,16.etv_cmd,16.ect_v,16.ect,16.iat_v,16.iat,16.map_v,16.map,16.ff17,16.ff18,16.batt,16.speed,16.inj,16.ign,16.etv_temp,21.o2_1,21.trim_1,21.heater_en_1,21.o2_2,21.trim_2,21.heater_en_2,D0.dtc_count,D0.knock_1,D0.knock_2,D0.ign_retard_c1,D0.ign_retard_c2,D0.exh_pos_v,D0.exh_target,D0.exh_duty,D0.fuel_c1,D0.oil_v,D1.clutch,D1.sidestand,D1.sw_unknown,D1.gear,D1.gear_bits,D1.neutral,D1.inj_ok,D1.status_b2,D1.status_b3,D1.fan,ram.demo_s16,ram.demo_s32,ram.ign_base_map,ram.shared,ram.Other/two.shared,gps.lat,gps.lon,gps.speed_kmh,gps.alt_m,gps.heading,gps.acc_m\r\n0.050,,16,40945,4.14,2.17,31,219,20,3.07,2.87,182,4,110,83,4.38,185,4.84,54,4.77,73,60,159,15.3,36,84.335,-9.0,26369,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,\r\n0.100,,21,40945,4.14,2.17,31,219,20,3.07,2.87,182,4,110,83,4.38,185,4.84,54,4.77,73,60,159,15.3,36,84.335,-9.0,26369,0.78,37,222,1.33,86,202,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,\r\n0.120,,gps,40945,4.14,2.17,31,219,20,3.07,2.87,182,4,110,83,4.38,185,4.84,54,4.77,73,60,159,15.3,36,84.335,-9.0,26369,0.78,37,222,1.33,86,202,,,,,,,,,,,,,,,,,,,,,,,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.150,,D0,40945,4.14,2.17,31,219,20,3.07,2.87,182,4,110,83,4.38,185,4.84,54,4.77,73,60,159,15.3,36,84.335,-9.0,26369,0.78,37,222,1.33,86,202,69,237,169,209,67,2.64,39,191,45738,3.52,,,,,,,,,,,,,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.160,,ram.demo_s16,40945,4.14,2.17,31,219,20,3.07,2.87,182,4,110,83,4.38,185,4.84,54,4.77,73,60,159,15.3,36,84.335,-9.0,26369,0.78,37,222,1.33,86,202,69,237,169,209,67,2.64,39,191,45738,3.52,,,,,,,,,,,184.12,,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.200,,D1,40945,4.14,2.17,31,219,20,3.07,2.87,182,4,110,83,4.38,185,4.84,54,4.77,73,60,159,15.3,36,84.335,-9.0,26369,0.78,37,222,1.33,86,202,69,237,169,209,67,2.64,39,191,45738,3.52,0,0,0,1,75,0,1,0,1,68,184.12,,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.250,,16,5263,4.94,0.98,131,176,83,0.00,4.61,213,40,128,48,0.23,118,1.09,69,1.02,71,254,107,25.0,182,149.391,5.5,16618,0.78,37,222,1.33,86,202,69,237,169,209,67,2.64,39,191,45738,3.52,0,0,0,1,75,0,1,0,1,68,184.12,,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.300,,21,5263,4.94,0.98,131,176,83,0.00,4.61,213,40,128,48,0.23,118,1.09,69,1.02,71,254,107,25.0,182,149.391,5.5,16618,4.61,131,47,3.89,82,198,69,237,169,209,67,2.64,39,191,45738,3.52,0,0,0,1,75,0,1,0,1,68,184.12,,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.310,,ram.demo_s32,5263,4.94,0.98,131,176,83,0.00,4.61,213,40,128,48,0.23,118,1.09,69,1.02,71,254,107,25.0,182,149.391,5.5,16618,4.61,131,47,3.89,82,198,69,237,169,209,67,2.64,39,191,45738,3.52,0,0,0,1,75,0,1,0,1,68,184.12,1642947053,,,,50.8503457,4.3517123,0.0,61.2,359.9,3.8\r\n0.320,,gps,5263,4.94,0.98,131,176,83,0.00,4.61,213,40,128,48,0.23,118,1.09,69,1.02,71,254,107,25.0,182,149.391,5.5,16618,4.61,131,47,3.89,82,198,69,237,169,209,67,2.64,39,191,45738,3.52,0,0,0,1,75,0,1,0,1,68,184.12,1642947053,,,,-33.9248600,18.4240500,123.5,-12.1,,4.0\r\n0.350,,D0,5263,4.94,0.98,131,176,83,0.00,4.61,213,40,128,48,0.23,118,1.09,69,1.02,71,254,107,25.0,182,149.391,5.5,16618,4.61,131,47,3.89,82,198,67,20,191,49,150,3.01,129,190,41884,4.45,0,0,0,1,75,0,1,0,1,68,184.12,1642947053,,,,-33.9248600,18.4240500,123.5,-12.1,,4.0\r\n0.400,,D1,5263,4.94,0.98,131,176,83,0.00,4.61,213,40,128,48,0.23,118,1.09,69,1.02,71,254,107,25.0,182,149.391,5.5,16618,4.61,131,47,3.89,82,198,67,20,191,49,150,3.01,129,190,41884,4.45,0,1,0,0,121,1,1,0,0,230,184.12,1642947053,,,,-33.9248600,18.4240500,123.5,-12.1,,4.0\r\n0.450,,16,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,4.61,131,47,3.89,82,198,67,20,191,49,150,3.01,129,190,41884,4.45,0,1,0,0,121,1,1,0,0,230,184.12,1642947053,,,,-33.9248600,18.4240500,123.5,-12.1,,4.0\r\n0.460,,ram.ign_base_map,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,4.61,131,47,3.89,82,198,67,20,191,49,150,3.01,129,190,41884,4.45,0,1,0,0,121,1,1,0,0,230,184.12,1642947053,25.6,,,-33.9248600,18.4240500,123.5,-12.1,,4.0\r\n0.500,,21,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,2.15,171,176,4.55,93,238,67,20,191,49,150,3.01,129,190,41884,4.45,0,1,0,0,121,1,1,0,0,230,184.12,1642947053,25.6,,,-33.9248600,18.4240500,123.5,-12.1,,4.0\r\n0.520,,gps,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,2.15,171,176,4.55,93,238,67,20,191,49,150,3.01,129,190,41884,4.45,0,1,0,0,121,1,1,0,0,230,184.12,1642947053,25.6,,,50.8503457,4.3517123,87.3,,182.2,\r\n0.550,,D0,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,2.15,171,176,4.55,93,238,45,64,244,253,200,4.32,136,124,33798,4.22,0,1,0,0,121,1,1,0,0,230,184.12,1642947053,25.6,,,50.8503457,4.3517123,87.3,,182.2,\r\n0.600,,D1,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,2.15,171,176,4.55,93,238,45,64,244,253,200,4.32,136,124,33798,4.22,0,1,1,0,47,1,0,0,0,210,184.12,1642947053,25.6,,,50.8503457,4.3517123,87.3,,182.2,\r\n0.610,,ram.shared,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,2.15,171,176,4.55,93,238,45,64,244,253,200,4.32,136,124,33798,4.22,0,1,1,0,47,1,0,0,0,210,184.12,1642947053,25.6,148,,50.8503457,4.3517123,87.3,,182.2,\r\n0.700,,D1,59581,2.91,3.83,82,140,52,3.87,3.34,71,198,43,224,0.61,68,4.96,3,1.54,147,65,250,22.2,6,155.354,41.5,46639,2.15,171,176,4.55,93,238,45,64,244,253,200,4.32,136,124,33798,4.22,0,0,0,,0,0,0,0,0,0,184.12,1642947053,25.6,148,,50.8503457,4.3517123,87.3,,182.2,\r\n0.750,,16,0,0.00,0.00,0,0,0,0.00,0.00,0,0,0,,,,,,,,,,,,,,,2.15,171,176,4.55,93,238,45,64,244,253,200,4.32,136,124,33798,4.22,0,0,0,,0,0,0,0,0,0,184.12,1642947053,25.6,148,,50.8503457,4.3517123,87.3,,182.2,\r\n",
-   "units.csv": "column,unit,source,note\r\n16.rpm,rpm,table 0x16,\r\n16.aps1_v,V,table 0x16,grip sensor 1 raw\r\n16.aps2_v,V,table 0x16,grip sensor 2 raw\r\n16.aps1,raw,table 0x16,grip 1: 0 closed .. 157 full (bike-observed)\r\n16.aps2,raw,table 0x16,grip 2: 0 closed .. 158 full (bike-observed)\r\n16.aps_pct,%,table 0x16,grip 1 as % of observed full scale\r\n16.tps1_v,V,table 0x16,\r\n16.tps2_v,V,table 0x16,\r\n16.tps1,raw,table 0x16,throttle 1: ~5 closed .. 166 WOT (bike-observed)\r\n16.tps2,raw,table 0x16,throttle 2: ~5 closed .. 165 WOT (bike-observed)\r\n16.tps_pct,%,table 0x16,throttle 1 as % of observed WOT\r\n16.etv_cmd,raw,table 0x16,~6 closed .. 211 WOT\r\n16.ect_v,V,table 0x16,\r\n16.ect,C,table 0x16,\r\n16.iat_v,V,table 0x16,\r\n16.iat,C,table 0x16,\r\n16.map_v,V,table 0x16,\r\n16.map,kPa,table 0x16,\r\n16.ff17,raw,table 0x16,constant 0xFF\r\n16.ff18,raw,table 0x16,constant 0xFF\r\n16.batt,V,table 0x16,\r\n16.speed,km/h,table 0x16,\r\n16.inj,ms,table 0x16,scale not confirmed; ~3.7 ms at cold idle\r\n16.ign,deg,table 0x16,0.0 = engine static (0x80)\r\n16.etv_temp,raw,table 0x16,\"unknown value; drops after start, then rises\"\r\n21.o2_1,V,table 0x21,\"bank 1 sensor, 8-bit ADC\"\r\n21.trim_1,raw,table 0x21,\"bank 1 trim word, high byte\"\r\n21.heater_en_1,,table 0x21,bank 1 heater control enabled\r\n21.o2_2,V,table 0x21,\"bank 2 sensor, 8-bit ADC\"\r\n21.trim_2,raw,table 0x21,\"bank 2 trim word, high byte\"\r\n21.heater_en_2,,table 0x21,bank 2 heater control enabled\r\nD0.dtc_count,hex,table 0xD0,active DTCs | 0x80; only written when nonzero\r\nD0.knock_1,raw,table 0xD0,knock IC channel 1 level >>2\r\nD0.knock_2,raw,table 0xD0,knock IC channel 2 level >>2\r\nD0.ign_retard_c1,raw,table 0xD0,\"ignition retard map, cyl 1 (front) (scaled x1.15)\"\r\nD0.ign_retard_c2,raw,table 0xD0,\"ignition retard map, cyl 2 (rear) (scaled x1.15)\"\r\nD0.exh_pos_v,V,table 0xD0,exhaust valve servo position\r\nD0.exh_target,raw,table 0xD0,exhaust valve target\r\nD0.exh_duty,raw,table 0xD0,exhaust valve duty /250\r\nD0.fuel_c1,raw,table 0xD0,\"cyl 1 fuel map value >>2 (IAP or TPS map, see RAM)\"\r\nD0.oil_v,V,table 0xD0,\"oil pressure input, raw\"\r\nD1.clutch,,table 0xD1,\"1 = clutch pulled or in neutral (start interlock); 0 = in gear, clutch out\"\r\nD1.sidestand,,table 0xD1,\r\nD1.sw_unknown,,table 0xD1,unknown input\r\nD1.gear,,table 0xD1,from gear switches; -- = between gears\r\nD1.gear_bits,hex,table 0xD1,\"raw: b0-4 gears 1-5, b5 neutral, b7 gear 6\"\r\nD1.neutral,,table 0xD1,\r\nD1.inj_ok,,table 0xD1,injectors OK\r\nD1.status_b2,,table 0xD1,unknown\r\nD1.status_b3,,table 0xD1,unknown\r\nD1.fan,,table 0xD1,\r\nram.demo_s16,km/h,RAM FFFFA010 s16,\"scaled, signed\"\r\nram.demo_s32,,RAM FFFFA020 s32,\"two reads, \"\"quoted\"\" note\"\r\nram.ign_base_map,deg,RAM FFFF2260 u8,advance from the map; scale not confirmed\r\nram.shared,,RAM FFFFA001 u8,\r\nram.Other/two.shared,°C,RAM FFFFA002 s8,\r\ngps.lat,deg,phone GPS,WGS84 latitude\r\ngps.lon,deg,phone GPS,WGS84 longitude\r\ngps.speed_kmh,km/h,phone GPS,GPS ground speed\r\ngps.alt_m,m,phone GPS,altitude above the WGS84 ellipsoid\r\ngps.heading,deg,phone GPS,\"course over ground, 0 = north, clockwise\"\r\ngps.acc_m,m,phone GPS,horizontal accuracy (68 % radius)\r\n",
+   "units.csv": "column,unit,source,note,src\r\n16.rpm,rpm,table 0x16,,16\r\n16.aps1_v,V,table 0x16,grip sensor 1 raw,16\r\n16.aps2_v,V,table 0x16,grip sensor 2 raw,16\r\n16.aps1,raw,table 0x16,grip 1: 0 closed .. 157 full (bike-observed),16\r\n16.aps2,raw,table 0x16,grip 2: 0 closed .. 158 full (bike-observed),16\r\n16.aps_pct,%,table 0x16,grip 1 as % of observed full scale,16\r\n16.tps1_v,V,table 0x16,,16\r\n16.tps2_v,V,table 0x16,,16\r\n16.tps1,raw,table 0x16,throttle 1: ~5 closed .. 166 WOT (bike-observed),16\r\n16.tps2,raw,table 0x16,throttle 2: ~5 closed .. 165 WOT (bike-observed),16\r\n16.tps_pct,%,table 0x16,throttle 1 as % of observed WOT,16\r\n16.etv_cmd,raw,table 0x16,~6 closed .. 211 WOT,16\r\n16.ect_v,V,table 0x16,,16\r\n16.ect,C,table 0x16,,16\r\n16.iat_v,V,table 0x16,,16\r\n16.iat,C,table 0x16,,16\r\n16.map_v,V,table 0x16,,16\r\n16.map,kPa,table 0x16,,16\r\n16.ff17,raw,table 0x16,constant 0xFF,16\r\n16.ff18,raw,table 0x16,constant 0xFF,16\r\n16.batt,V,table 0x16,,16\r\n16.speed,km/h,table 0x16,,16\r\n16.inj,ms,table 0x16,scale not confirmed; ~3.7 ms at cold idle,16\r\n16.ign,deg,table 0x16,0.0 = engine static (0x80),16\r\n16.etv_temp,raw,table 0x16,\"unknown value; drops after start, then rises\",16\r\n21.o2_1,V,table 0x21,\"bank 1 sensor, 8-bit ADC\",21\r\n21.trim_1,raw,table 0x21,\"bank 1 trim word, high byte\",21\r\n21.heater_en_1,,table 0x21,bank 1 heater control enabled,21\r\n21.o2_2,V,table 0x21,\"bank 2 sensor, 8-bit ADC\",21\r\n21.trim_2,raw,table 0x21,\"bank 2 trim word, high byte\",21\r\n21.heater_en_2,,table 0x21,bank 2 heater control enabled,21\r\nD0.dtc_count,hex,table 0xD0,active DTCs | 0x80; only written when nonzero,D0\r\nD0.knock_1,raw,table 0xD0,knock IC channel 1 level >>2,D0\r\nD0.knock_2,raw,table 0xD0,knock IC channel 2 level >>2,D0\r\nD0.ign_retard_c1,raw,table 0xD0,\"ignition retard map, cyl 1 (front) (scaled x1.15)\",D0\r\nD0.ign_retard_c2,raw,table 0xD0,\"ignition retard map, cyl 2 (rear) (scaled x1.15)\",D0\r\nD0.exh_pos_v,V,table 0xD0,exhaust valve servo position,D0\r\nD0.exh_target,raw,table 0xD0,exhaust valve target,D0\r\nD0.exh_duty,raw,table 0xD0,exhaust valve duty /250,D0\r\nD0.fuel_c1,raw,table 0xD0,\"cyl 1 fuel map value >>2 (IAP or TPS map, see RAM)\",D0\r\nD0.oil_v,V,table 0xD0,\"oil pressure input, raw\",D0\r\nD1.clutch,,table 0xD1,\"1 = clutch pulled or in neutral (start interlock); 0 = in gear, clutch out\",D1\r\nD1.sidestand,,table 0xD1,,D1\r\nD1.sw_unknown,,table 0xD1,unknown input,D1\r\nD1.gear,,table 0xD1,from gear switches; -- = between gears,D1\r\nD1.gear_bits,hex,table 0xD1,\"raw: b0-4 gears 1-5, b5 neutral, b7 gear 6\",D1\r\nD1.neutral,,table 0xD1,,D1\r\nD1.inj_ok,,table 0xD1,injectors OK,D1\r\nD1.status_b2,,table 0xD1,unknown,D1\r\nD1.status_b3,,table 0xD1,unknown,D1\r\nD1.fan,,table 0xD1,,D1\r\nram.demo_s16,km/h,RAM FFFFA010 s16,\"scaled, signed\",ram.demo_s16\r\nram.demo_s32,,RAM FFFFA020 s32,\"two reads, \"\"quoted\"\" note\",ram.demo_s32\r\nram.ign_base_map,deg,RAM FFFF2260 u8,advance from the map; scale not confirmed,ram.ign_base_map\r\nram.shared,,RAM FFFFA001 u8,,ram.shared\r\nram.Other/two.shared,°C,RAM FFFFA002 s8,,ram.Other/two.shared\r\ngps.lat,deg,phone GPS,WGS84 latitude,gps\r\ngps.lon,deg,phone GPS,WGS84 longitude,gps\r\ngps.speed_kmh,km/h,phone GPS,GPS ground speed,gps\r\ngps.alt_m,m,phone GPS,altitude above the WGS84 ellipsoid,gps\r\ngps.heading,deg,phone GPS,\"course over ground, 0 = north, clockwise\",gps\r\ngps.acc_m,m,phone GPS,horizontal accuracy (68 % radius),gps\r\n",
    "raw.csv": "t,time,kind,id,addr,data\r\n0.000,,layout,,,16.rpm 16.aps1_v 16.aps2_v 16.aps1 16.aps2 16.aps_pct 16.tps1_v 16.tps2_v 16.tps1 16.tps2 16.tps_pct 16.etv_cmd 16.ect_v 16.ect 16.iat_v 16.iat 16.map_v 16.map 16.ff17 16.ff18 16.batt 16.speed 16.inj 16.ign 16.etv_temp 21.o2_1 21.trim_1 21.heater_en_1 21.o2_2 21.trim_2 21.heater_en_2 D0.dtc_count D0.knock_1 D0.knock_2 D0.ign_retard_c1 D0.ign_retard_c2 D0.exh_pos_v D0.exh_target D0.exh_duty D0.fuel_c1 D0.oil_v D1.clutch D1.sidestand D1.sw_unknown D1.gear D1.gear_bits D1.neutral D1.inj_ok D1.status_b2 D1.status_b3 D1.fan ram.demo_s16 ram.demo_s32 ram.ign_base_map ram.shared ram.Other/two.shared gps.lat gps.lon gps.speed_kmh gps.alt_m gps.heading gps.acc_m\r\n0.010,,status,,,\"ECU answered ping (connect #1, echo=True)\"\r\n0.050,,table,16,,9F F1 D4 6F 1F DB 9D 93 B6 04 53 E0 E1 F8 5E F4 49 3C 9F 99 24 51 51 6E 67 01\r\n0.100,,table,21,,28 25 DE 44 56 CA\r\n0.120,,gps,,,50.8503457 4.3517123 0.0 61.2 359.9 3.8\r\n0.150,,table,D0,,45 ED A9 D1 43 87 27 BF 0E 03 96 B2 AA 46 C1 1E 5D 47 9B B4\r\n0.160,,ram,Demo (example)/demo_s16,FFFFA010,23567\r\n0.200,,table,D1,,20 CE 4B 84 59 44\r\n0.250,,table,16,,14 8F FD 32 83 B0 00 EC D5 28 30 0C 9E 38 6D 34 47 FE 6B FA B6 90 0B 8B 40 EA\r\n0.300,,table,21,,EC 83 2F C7 52 C6\r\n0.310,,ram,Demo (example)/demo_s32,FFFFA020,1642947053\r\n0.320,,gps,,,-33.9248600 18.4240500 123.5 -12.1 - 4.0\r\n0.350,,table,D0,,43 14 BF 31 96 9A 81 BE D4 A2 7D A3 9C 3E 06 6C DE DF B1 E4\r\n0.400,,table,D1,,1A 02 79 31 A1 E6\r\n0.450,,table,16,,E8 BD 95 C4 52 8C C6 AB 47 C6 E0 1F 6C FE 2B 4F 93 41 FA DE 06 95 CB D3 B6 2F\r\n0.460,,ram,Ignition (stock)/ign_base_map,FFFF2260,89\r\n0.500,,table,21,,6E AB B0 E9 5D EE\r\n0.520,,gps,,,50.8503457 4.3517123 87.3 - 182.2 -\r\n0.550,,table,D0,,2D 40 F4 FD C8 DD 88 7C 72 E4 C0 84 06 94 B6 4B CC B7 4D D8\r\n0.600,,table,D1,,DE 85 2F 20 D2 D2\r\n0.610,,ram,Demo (example)/shared,FFFFA001,148\r\n0.700,,table,D1,,00 00 00 00 00 00\r\n0.750,,table,16,,00 00 00 00 00 00 00 00 00 00\r\n0.800,,error,,,\"tbl16 failed [timeout] after 250.0ms: x, \"\"quoted\"\" | TX=72 05 71 16 62\"\r\n0.850,,table,10,,\r\n"
   }
  }

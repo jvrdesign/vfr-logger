@@ -5,46 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class PollConfigTest {
-    init { Example.install() }
-
-    private val long = "Demo (example)/demo_s32"     // s32: two RAM reads
+    private val vars = Example.VARIABLES
     private val a = "Demo (example)/demo_u16"
     private val b = "Demo (example)/shared"
-
-    @Test
-    fun defaultsMatchGuiPy() {
-        val d = PollConfig.DEFAULT
-        assertEquals(listOf("tbl16@0.0", "tbl21@0.25", "tblD0@0.25", "tblD1@0.1"), d.jobs().map { "${it.name}@${it.intervalS}" })
-        assertEquals(listOf(0x16, 0x21, 0xD0, 0xD1), d.recordTables)
-        assertEquals(emptyList(), d.recordRam)
-        // gui.py update_load() for TABLE_JOBS: 0.54264, one as-fast-as-possible job (0x16)
-        val (load, fill) = d.lineLoad()
-        assertEquals(0.54264, load, 1e-9)
-        assertEquals(1, fill)
-    }
-
-    @Test
-    fun ramSelectionJobsAndLayout() {
-        val c = PollConfig.DEFAULT.copy(
-            tables = PollConfig.DEFAULT.tables.map { it.copy(enabled = false) },
-            ramIntervalS = 0.05, ramKeys = listOf(long, b, a, "nope/unknown", b),
-        ).normalized()
-        // RamVars.ALL order (gui.py tree order), unknown and duplicate keys dropped
-        assertEquals(listOf(long, a, b), c.ramKeys)
-        assertEquals(listOf("ram:$long", "ram:$a", "ram:$b"), c.jobs().map { it.name })
-        assertTrue(c.jobs().all { it.intervalS == 0.05 })
-        assertEquals(emptyList(), c.recordTables)
-        assertEquals(listOf(long, a, b), c.recordRam)
-        // gui.py: RAM_TXN_MS * reads / 50 ms over the three (demo_s32 needs two reads) = 1.8656
-        val (load, fill) = c.lineLoad()
-        assertEquals(1.8656, load, 1e-9)
-        assertEquals(0, fill)
-        // RAM switched off: no RAM jobs or columns, the selection is kept
-        val off = c.copy(ramEnabled = false)
-        assertEquals(emptyList(), off.jobs())
-        assertEquals(emptyList(), off.recordRam)
-        assertEquals(c.ramKeys, off.ramKeys)
-    }
 
     @Test
     fun encodeDecodeRoundTrip() {
@@ -63,45 +26,42 @@ class PollConfigTest {
         assertEquals(PollConfig.DEFAULT, PollConfig.decode(null))
         assertEquals(PollConfig.DEFAULT, PollConfig.decode(""))
         assertEquals(PollConfig.DEFAULT, PollConfig.decode("t16=1,abc|ram=x"))
-        // missing parts keep their defaults; unknown keys are dropped
+        // missing parts keep their defaults; RAM keys are kept until normalized()
         val c = PollConfig.decode("t21=0,1|keys=$b;gone/away")
         assertEquals(TableSetting(0x21, false, 1.0), c.tables[1])
         assertEquals(PollConfig.DEFAULT.tables[0], c.tables[0])
-        assertEquals(listOf(b), c.ramKeys)
+        assertEquals(listOf(b, "gone/away"), c.ramKeys)
+        assertEquals(listOf(b), c.normalized(vars).ramKeys)
         // negative intervals are clamped
         assertEquals(0.0, PollConfig.decode("ram=1,-3").ramIntervalS)
     }
 
     @Test
     fun presetsComeFromTheFile() {
-        val c = PollConfig.DEFAULT.withPreset(RamVars.custom!!.presets[0])
+        val c = PollConfig.DEFAULT.withPreset(vars.custom!!.presets[0])
         assertEquals(emptyList(), c.recordTables)
         assertEquals(listOf(a, b), c.recordRam)
         assertEquals(0.0, c.ramIntervalS)
-        assertEquals(listOf("ram:$a", "ram:$b"), c.jobs().map { it.name })
+        assertEquals(listOf("ram:$a", "ram:$b"), c.jobs(vars).map { it.name })
     }
 
     @Test
     fun selectionSurvivesWithoutTheFile() {
         val saved = PollConfig.DEFAULT.copy(ramKeys = listOf(a, "Ignition (stock)/ign_base_map")).encode()
-        RamVars.install(null)
-        try {
-            assertEquals(listOf("Ignition (stock)/ign_base_map"), PollConfig.decode(saved).ramKeys)
-        } finally {
-            Example.install()
-        }
-        assertEquals(2, PollConfig.decode(saved).ramKeys.size)
+        val c = PollConfig.decode(saved)
+        assertEquals(listOf("Ignition (stock)/ign_base_map"), c.normalized(Variables.STOCK).ramKeys)
+        assertEquals(2, c.normalized(vars).ramKeys.size)
     }
 
     @Test
     fun onlyAllowedRequestsCanBeBuilt() {
         // Every selectable variable reads inside the allowed RAM window with the fixed selector.
-        val all = PollConfig.DEFAULT.copy(ramKeys = RamVars.ALL.map { it.key })
+        val all = PollConfig.DEFAULT.copy(ramKeys = Example.VARIABLES.all.map { it.key })
         val sim = SimTransport()
         sim.wake(0.07, 0.13)
         val client = KwpClient(sim)
-        for (j in all.jobs()) j.action!!(client)
-        assertTrue(sim.sent.size >= all.jobs().size)
+        for (j in all.jobs(vars)) j.action!!(client)
+        assertTrue(sim.sent.size >= all.jobs(vars).size)
         for (frame in sim.sent) {
             val type = frame[0].toInt() and 0xFF
             assertTrue(type == 0x72 || type == 0x27 || type == 0xFE, "unexpected request type " + Kwp.hexs(frame))

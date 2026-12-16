@@ -29,8 +29,6 @@ import kotlin.test.assertTrue
  * change Python first and regenerate the vectors.
  */
 class VectorsTest {
-    init { Example.install() }
-
     private val root: JsonObject by lazy {
         val path = System.getProperty("vfrlog.vectors") ?: "../../tests/vectors.json"
         Json.parseToJsonElement(File(path).readText(Charsets.UTF_8)).jsonObject
@@ -115,12 +113,12 @@ class VectorsTest {
         val t0 = r.getValue("t0").jsonPrimitive.double
         val dir = java.nio.file.Files.createTempDirectory("recvec").toFile()
         val rec = Recorder(dir)
-        val base = rec.start(
+        val base = rec.start(RecordingLayout(
             r.getValue("tables").jsonArray.map { it.jsonPrimitive.int },
             r.getValue("ram").jsonArray.map { it.str() },
-            t0,
+            Example.VARIABLES,
             r.getValue("gps").jsonPrimitive.boolean,
-        )
+        ), t0)
         for (e in r.getValue("events").jsonArray) {
             val a = e.jsonArray
             val ts = t0 + a[3].jsonPrimitive.double
@@ -145,6 +143,32 @@ class VectorsTest {
 
     private fun blankTime(text: String) = text.split("\r\n").joinToString("\r\n") { line ->
         if (line.startsWith("t,time") || line.isEmpty()) line else line.replaceFirst(Regex("^([^,]*),[^,]*,"), "$1,,")
+    }
+
+    /** A selection must give the same jobs, columns and line budget as pollconfig.py. */
+    @Test
+    fun polling() {
+        val vars = Example.VARIABLES
+        val cases = root.getValue("poll").jsonArray.map { it.jsonObject }
+        fun strings(o: JsonObject, key: String) = o.getValue(key).jsonArray.map { it.str() }
+        for ((i, o) in cases.withIndex()) {
+            val c = PollConfig(
+                o.getValue("tables").jsonArray.map { t ->
+                    TableSetting(t.jsonArray[0].jsonPrimitive.int, t.jsonArray[1].jsonPrimitive.boolean, t.jsonArray[2].jsonPrimitive.double)
+                },
+                o.getValue("ram_enabled").jsonPrimitive.boolean, o.getValue("ram_interval_s").jsonPrimitive.double, strings(o, "ram_keys"),
+            )
+            if (i == 0) assertEquals(c, PollConfig.DEFAULT, "defaults")
+            val n = c.normalized(vars)
+            assertEquals(strings(o, "normalized_keys"), n.ramKeys, "case $i")
+            assertEquals(o.getValue("record_tables").jsonArray.map { it.jsonPrimitive.int }, n.recordTables, "case $i")
+            assertEquals(strings(o, "record_ram"), n.recordRam, "case $i")
+            assertEquals(o.getValue("jobs").jsonArray.map { it.jsonArray[0].str() to it.jsonArray[1].jsonPrimitive.double },
+                c.jobs(vars).map { it.name to it.intervalS }, "case $i")
+            val (load, fill) = c.lineLoad(vars)
+            assertEquals(o.getValue("load").jsonPrimitive.double, load, 1e-12, "case $i")
+            assertEquals(o.getValue("fill").jsonPrimitive.int, fill, "case $i")
+        }
     }
 
     @Test
@@ -183,8 +207,8 @@ class VectorsTest {
     @Test
     fun ramVariables() {
         val ram = root.getValue("ram").jsonArray
-        assertEquals(ram.map { it.jsonObject.getValue("key").str() }, RamVars.ALL.map { it.key }, "RAM keys/order")
-        for ((pj, v) in ram.zip(RamVars.ALL)) {
+        assertEquals(ram.map { it.jsonObject.getValue("key").str() }, Example.VARIABLES.all.map { it.key }, "RAM keys/order")
+        for ((pj, v) in ram.zip(Example.VARIABLES.all)) {
             val p = pj.jsonObject
             val w = v.key
             assertEquals(p.getValue("address").jsonPrimitive.long, v.address, "$w address")

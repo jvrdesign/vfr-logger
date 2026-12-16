@@ -9,7 +9,8 @@ Pure logic: depends only on a transport object with write(bytes),
 read(n, timeout_s) -> bytes and purge_rx() -> bytes.
 """
 import logging
-import time
+
+from .clock import SYSTEM
 
 log = logging.getLogger("kwp")
 
@@ -53,8 +54,10 @@ class Reply:
 
 
 class KwpClient:
-    def __init__(self, transport, echo_mode=ECHO_AUTO, echo_timeout_s=0.100, reply_timeout_s=0.250):
+    def __init__(self, transport, echo_mode=ECHO_AUTO, echo_timeout_s=0.100, reply_timeout_s=0.250,
+                 clock=SYSTEM):
         self.t = transport
+        self.clock = clock
         self.echo_mode = echo_mode
         self.echo_timeout_s = echo_timeout_s
         self.reply_timeout_s = reply_timeout_s
@@ -72,7 +75,7 @@ class KwpClient:
             self.stats["junk_bytes"] += len(junk)
             log.warning("%s: dropped %d stale RX bytes before TX: %s", label, len(junk), hexs(junk))
         self.stats["tx"] += 1
-        t0 = time.perf_counter()
+        t0 = self.clock.mono()
         self.t.write(frame)
         log.debug("%s TX: %s", label, hexs(frame))
 
@@ -86,7 +89,7 @@ class KwpClient:
             if first[0] == frame[0] and frame[0] != expect_type:
                 rest = self.t.read(len(frame) - 1, self.echo_timeout_s)
                 echo = first + rest
-                timing["echo_ms"] = (time.perf_counter() - t0) * 1000.0
+                timing["echo_ms"] = (self.clock.mono() - t0) * 1000.0
                 if echo != frame:
                     self.stats["echo_mismatch"] += 1
                     self._fail("echo_mismatch", label, "echo differs from TX (bus collision / noise)",
@@ -108,7 +111,7 @@ class KwpClient:
 
         # 2) reply header (type + length) -----------------------------------
         head += self.t.read(2 - len(head), self.reply_timeout_s)
-        timing["first_reply_ms"] = (time.perf_counter() - t0) * 1000.0
+        timing["first_reply_ms"] = (self.clock.mono() - t0) * 1000.0
         if len(head) < 2:
             self._fail("timeout", label, "reply header incomplete", frame, head, t0)
         rtype, rlen = head[0], head[1]
@@ -121,7 +124,7 @@ class KwpClient:
         # 3) body ------------------------------------------------------------
         body = self.t.read(rlen - 2, self.reply_timeout_s)
         raw = head + body
-        timing["total_ms"] = (time.perf_counter() - t0) * 1000.0
+        timing["total_ms"] = (self.clock.mono() - t0) * 1000.0
         if len(raw) < rlen:
             self._fail("timeout", label, "reply body incomplete (%d/%d)" % (len(raw), rlen), frame, raw, t0)
         if checksum(raw[:-1]) != raw[-1]:
@@ -135,7 +138,7 @@ class KwpClient:
     def _fail(self, kind, label, why, frame, got, t0):
         if kind in ("timeout", "bad_reply"):
             self.stats[kind] += 1
-        ms = (time.perf_counter() - t0) * 1000.0
+        ms = (self.clock.mono() - t0) * 1000.0
         msg = "%s failed [%s] after %.1fms: %s | TX=%s | RX=%s" % (label, kind, ms, why, hexs(frame), hexs(got))
         log.error(msg)
         raise KwpError(msg)

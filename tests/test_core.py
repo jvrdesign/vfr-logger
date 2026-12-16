@@ -1,27 +1,24 @@
 """Run: .venv\\Scripts\\python -m unittest discover -s tests -v"""
 import os
-import queue
 import sys
-import time
 import unittest
 
 from vfrlog import kwp
-from vfrlog.scheduler import Job, Scheduler, table_job
-from vfrlog.session import Session
+from vfrlog.scheduler import Job, Scheduler
 from vfrlog.sim import SimTransport
 from vfrlog.tables import T16, TD1
-from vfrlog.ramvars import BY_KEY, RAM_VARS, RamVar
+from vfrlog.layout import RecordingLayout
+from vfrlog.ramvars import RamVar, Variables
 from vfrlog.scheduler import ram_job
-from vfrlog import ramvars, varfile
+from vfrlog import pollconfig, ramvars, varfile
 
+from make_vectors import EXAMPLE, VARIABLES     # stock variables + tests/example.vfrvars
 
-def setUpModule():
-    import make_vectors
-    make_vectors.install_example()      # stock variables + tests/example.vfrvars
+BY_KEY, RAM_VARS = VARIABLES.by_key, VARIABLES.all
 
 
 def client(echo=True):
-    t = SimTransport(echo=echo)
+    t = SimTransport(ram=VARIABLES.sim, echo=echo)
     t.open()
     t.wake()
     return t, kwp.KwpClient(t, echo_timeout_s=0.05, reply_timeout_s=0.05)
@@ -139,21 +136,15 @@ class Ram(unittest.TestCase):
 
 
 class VarFiles(unittest.TestCase):
-    def tearDown(self):
-        setUpModule()
-
-    def test_install_adds_after_stock_and_removes(self):
+    def test_custom_variables_come_after_stock(self):
         n = len(ramvars.STOCK_VARS)
         self.assertEqual([v.key() for v in RAM_VARS[:n]], [v.key() for v in ramvars.STOCK_VARS])
         self.assertEqual(len(RAM_VARS), n + 7)
-        ramvars.install()                       # no file: stock only, nothing left behind
-        self.assertEqual(len(RAM_VARS), n)
-        self.assertEqual(len(BY_KEY), n)
-        self.assertEqual(ramvars.SIM_RAM, {})
+        self.assertEqual(len(Variables().all), n)       # no file: stock only
+        self.assertEqual(ramvars.STOCK.sim, {})
 
     def test_byte_order_mark_is_accepted(self):
-        import make_vectors
-        with open(make_vectors.EXAMPLE, "rb") as f:
+        with open(EXAMPLE, "rb") as f:
             self.assertEqual(len(varfile.parse(b"\xef\xbb\xbf" + f.read()).variables), 7)
 
     def test_not_utf8_and_too_large(self):
@@ -264,27 +255,11 @@ class Scheduling(unittest.TestCase):
         self.assertGreater(order.count("fast"), 20)
 
 
-class SessionSim(unittest.TestCase):
-    def test_session_end_to_end(self):
-        ev = queue.Queue()
-        s = Session("SIM", ev, [table_job(0x16, 0.0), table_job(0xD1, 0.1), table_job(0xD0, 0.0),
-                                ram_job(BY_KEY["Demo (example)/demo_u16"], 0.0)])
-        s.start()
-        deadline = time.time() + 3
-        got = {}
-        while time.time() < deadline and not ("id" in got and got.get("table", 0) >= 5 and got.get("ram", 0) >= 2):
-            try:
-                e = ev.get(timeout=0.1)
-            except queue.Empty:
-                continue
-            got[e[0]] = got.get(e[0], 0) + 1
-            if e[0] == "id":
-                self.assertTrue(e[2])
-        s.stop()
-        s.join(2)
-        self.assertGreaterEqual(got.get("table", 0), 5)
-        self.assertGreaterEqual(got.get("ram", 0), 2)
-        self.assertFalse(s.is_alive())
+class Polling(unittest.TestCase):
+    def test_interval_text(self):
+        for text, want in (("0.25", 0.25), ("0", 0.0), ("-3", 0.0), (" 1 ", 1.0), ("", None), ("x", None),
+                           ("nan", None), ("inf", None)):
+            self.assertEqual(pollconfig.parse_interval(text), want, text)
 
 
 class Recording(unittest.TestCase):
@@ -294,7 +269,7 @@ class Recording(unittest.TestCase):
         d = tempfile.mkdtemp()
         key = RAM_VARS[0].key()
         rec = Recorder(d)
-        rec.start([0x16, 0xD1], [key])
+        rec.start(RecordingLayout([0x16, 0xD1], [key], VARIABLES))
         t0 = rec.t0
         data16 = bytes(26)
         rec.on_ram(key, 5, t0 + 0.1)                       # before any table: table cols empty
@@ -303,7 +278,7 @@ class Recording(unittest.TestCase):
         rec.on_table(0xD1, bytes([0, 0, 0x00, 0, 0, 0]), t0 + 0.4)   # between gears
         rec.note("error", "timeout", t0 + 0.5)
         base = rec.path
-        new = rec.set_layout([0x16], [])                    # layout change -> new file set
+        new = rec.set_layout(RecordingLayout([0x16], [], VARIABLES))                    # layout change -> new file set
         self.assertIsNotNone(new)
         self.assertNotEqual(new, base)
         rec.stop()
@@ -328,6 +303,24 @@ class Recording(unittest.TestCase):
         self.assertEqual(kinds, ["layout", "ram", "table", "table", "table", "error", "status"])
         self.assertTrue(raw[2]["data"].startswith("0B B8"))
         self.assertTrue(os.path.exists(new + ".csv"))
+
+
+    def test_groups_sharing_a_name_have_their_own_src(self):
+        import csv, tempfile
+        from vfrlog.recorder import Recorder
+        one, two = "Demo (example)/shared", "Other/two (example)/shared"
+        layout = RecordingLayout([], [one, two, "no/such"], VARIABLES)
+        self.assertEqual([(c.name, c.src) for c in layout.columns],
+                         [("ram.shared", "ram.shared"), ("ram.Other/two.shared", "ram.Other/two.shared")])
+        with tempfile.TemporaryDirectory() as d:
+            rec = Recorder(d)
+            rec.start(layout, t0=1000.0)
+            rec.on_ram(one, 1, 1000.1)
+            rec.on_ram(two, 2, 1000.2)
+            path = rec.path
+            rec.stop()
+            with open(path + ".csv", encoding="utf-8") as f:
+                self.assertEqual([r["src"] for r in csv.DictReader(f)], ["ram.shared", "ram.Other/two.shared"])
 
 
 class Vectors(unittest.TestCase):

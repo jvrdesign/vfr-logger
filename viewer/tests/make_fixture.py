@@ -2,8 +2,8 @@
 
 The fixture holds the recording as a deflated .zip (like the phone's share
 file) plus expectations computed here, independently of the JavaScript:
-per column the samples a graph must show (rows whose src updates that
-column, recorder.py semantics) and the status/error events of .raw.csv.
+per column the samples a graph must show (rows with the src that
+.units.csv states for it) and the status/error events of .raw.csv.
 
 Run from Logger\\:  .venv\\Scripts\\python viewer\\tests\\make_fixture.py
 Then open viewer\\tests\\test.html (or run it headless, see viewer/README.md).
@@ -19,15 +19,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 
 
-def src_of(col):
-    if col.startswith("ram."):
-        parts = col.split(".")
-        return "ram." + ".".join(parts[2:]) if len(parts) > 2 else col
-    if col.startswith("gps."):
-        return "gps"
-    return col.split(".")[0]
-
-
 def build():
     with open(os.path.join(ROOT, "tests", "vectors.json"), encoding="utf-8") as f:
         vec = json.load(f)["recording_gps"]
@@ -41,20 +32,21 @@ def build():
 
     rows = list(csv.reader(io.StringIO(files[base + ".csv"], newline="")))
     header, data = rows[0], rows[1:]
+    units = {r["column"]: r for r in csv.DictReader(io.StringIO(files[base + ".units.csv"], newline=""))}
     channels = {}
     for ci, col in enumerate(header[3:]):
-        pts = [[float(r[0]), (None if r[3 + ci] == "" else float(r[3 + ci]))] for r in data if r[2] == src_of(col)]
-        channels[col] = {"src": src_of(col), "points": pts}
+        src = units[col]["src"]
+        pts = [[float(r[0]), (None if r[3 + ci] == "" else float(r[3 + ci]))] for r in data if r[2] == src]
+        channels[col] = {"src": src, "points": pts}
     raw = list(csv.reader(io.StringIO(files[base + ".raw.csv"], newline="")))
     events = [[float(r[0]), r[2], r[5]] for r in raw[1:] if r[2] in ("status", "error")]
-    units = {r[0]: r[1] for r in csv.reader(io.StringIO(files[base + ".units.csv"], newline=""))}
     return {
         "base": base,
         "zip": base64.b64encode(buf.getvalue()).decode("ascii"),
         "columns": header[3:],
         "channels": channels,
         "events": events,
-        "units": units,
+        "units": {col: u["unit"] for col, u in units.items()},
         "rows": len(data),
     }
 

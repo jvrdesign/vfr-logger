@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
                         ramRates = st.ramRates,
                         onApply = { LoggerController.applyConfig(this, it) },
                         onBack = { showPoll.value = false },
-                        vars = st.vars,
+                        variables = st.variables,
                         varsPending = st.varsPending,
                         onImportVars = { pickVars.launch(arrayOf("*/*")) },
                         onRemoveVars = { LoggerController.removeVars(this) },
@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
                         onOpenPoll = { showPoll.value = true },
                         batteryRestricted = batteryRestricted.value,
                         onFixBattery = ::fixBattery,
+                        onExit = ::exit,
                     )
             }
         }
@@ -255,8 +256,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         unregisterReceiver(usbReceiver)
-        // Leaving the app keeps logging (LoggerService); Disconnect in the app or the notification stops it.
+        // Leaving the app keeps logging (LoggerService); Exit in the menu, or Disconnect in the app or the notification, stops it.
         super.onDestroy()
+    }
+
+    /** Menu: end the recording and the session, then close. LoggerService stops itself once the session has ended. */
+    private fun exit() {
+        vfrlog.core.Logger("ui").i("exit pressed")
+        LoggerController.stop()
+        finishAndRemoveTask()
     }
 
     private fun refreshCable() {

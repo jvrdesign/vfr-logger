@@ -5,7 +5,6 @@ themselves while timed jobs (e.g. table 0x16 once a second) still get their
 turn because the most-overdue job always runs first.
 """
 import logging
-import time
 
 
 class Job:
@@ -61,7 +60,7 @@ class Scheduler:
 def table_job(table_id, interval_s, enabled=True):
     def action(client):
         data = client.read_table(table_id)
-        return ("table", table_id, data, time.time())
+        return ("table", table_id, data, client.clock.wall())
     return Job("tbl%02X" % table_id, interval_s, action, enabled)
 
 
@@ -74,5 +73,5 @@ def ram_job(var, interval_s, enabled=True):
         raw = var.decode(chunks)
         # Parsed by log2csv.py (ram mode); keep the format stable.
         log.debug("RAMVAL %s raw=%d value=%s", var.key(), raw, var.text(raw))
-        return ("ram", var.key(), raw, time.time())
+        return ("ram", var.key(), raw, client.clock.wall())
     return Job("ram:" + var.key(), interval_s, action, enabled)

@@ -56,7 +56,7 @@ object Jobs {
     private val ramLog = Logger("ram")
 
     fun table(tableId: Int, intervalS: Double, enabled: Boolean = true) =
-        Job(Fmt.s("tbl%02X", tableId), intervalS, { c -> Event.Table(tableId, c.readTable(tableId), Clock.wall()) }, enabled)
+        Job(Fmt.s("tbl%02X", tableId), intervalS, { c -> Event.Table(tableId, c.readTable(tableId), c.clock.wall()) }, enabled)
 
     /** One RAM variable; 32-bit ones read both halves back to back. */
     fun ram(v: RamVar, intervalS: Double, enabled: Boolean = true) =
@@ -65,6 +65,6 @@ object Jobs {
             val raw = v.decode(chunks)
             // Parsed by log2csv.py (ram mode); keep the format stable.
             ramLog.d { "RAMVAL ${v.key} raw=$raw value=${v.text(raw)}" }
-            Event.Ram(v.key, raw, Clock.wall())
+            Event.Ram(v.key, raw, c.clock.wall())
         }, enabled)
 }

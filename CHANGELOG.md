@@ -2,6 +2,15 @@
 
 What changed for users, newest first.
 
+## 0.1.2 (2026-12-16)
+
+- Android app: **Exit** in the ⋮ menu ends the recording and the connection and closes the app, so nothing keeps running in the background.
+- Both loggers show their version: the Android app at the bottom of the ⋮ menu, the PC logger in the window title.
+- Viewer: two custom variables with the same name in different groups no longer show each other's samples. New recordings state in `.units.csv` (new column `src`) which rows update a column; older recordings still open, but keep the mix-up.
+- PC logger: when a recording cannot be written any more (disk full), it stops with an error and the live values go on.
+- Both loggers: when Apply cannot open the new recording file, the recording ends with an error and the new selection is still used. The phone used to keep showing "recording".
+- The phone reports it when a connection does not end after Disconnect.
+
 ## 0.1.1 (2026-12-16)
 
 First public version.

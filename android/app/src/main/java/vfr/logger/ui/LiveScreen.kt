@@ -60,10 +60,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import vfr.logger.BuildConfig
 import vfr.logger.LoggerController
 import vfr.logger.LoggerController.Source
 import vfrlog.core.Fmt
-import vfrlog.core.RamVars
 import vfrlog.core.Tables
 import vfrlog.core.pyBool
 
@@ -93,9 +93,11 @@ fun LiveScreen(
     onOpenPoll: () -> Unit,
     batteryRestricted: Boolean,
     onFixBattery: () -> Unit,
+    onExit: () -> Unit,
 ) {
     var menu by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
 
     if (confirmClear) {
         AlertDialog(
@@ -107,6 +109,16 @@ fun LiveScreen(
             },
             confirmButton = { TextButton(onClick = { confirmClear = false; onClearLogs() }) { Text("Delete") } },
             dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (confirmExit) {
+        AlertDialog(
+            onDismissRequest = { confirmExit = false },
+            title = { Text("Stop recording and exit?") },
+            text = { Text("The recording is kept.") },
+            confirmButton = { TextButton(onClick = { confirmExit = false; onExit() }) { Text("Exit") } },
+            dismissButton = { TextButton(onClick = { confirmExit = false }) { Text("Cancel") } },
         )
     }
 
@@ -141,6 +153,16 @@ fun LiveScreen(
                                 text = { Text("Clear logs (${mb(logUsage.second)})") },
                                 enabled = logUsage.first > 0,
                                 onClick = { menu = false; confirmClear = true },
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("Exit") },
+                                onClick = { menu = false; if (st.recording) confirmExit = true else onExit() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Version ${BuildConfig.VERSION_NAME}") },
+                                enabled = false,            // only to read
+                                onClick = {},
                             )
                         }
                     }
@@ -389,7 +411,7 @@ private fun RamValues(st: LoggerController.UiState) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             Text("RAM", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
             for (k in st.config.recordRam) {
-                val v = RamVars.BY_KEY[k] ?: continue
+                val v = st.variables.byKey[k] ?: continue
                 val raw = st.ram[k]
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {

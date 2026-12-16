@@ -22,9 +22,9 @@ class RecorderTest {
     @Test
     fun wideUnitsRaw() {
         val dir = Files.createTempDirectory("rec").toFile()
-        val key = RamVars.ALL[0].key
+        val key = Example.VARIABLES.all[0].key
         val rec = Recorder(dir)
-        rec.start(listOf(0x16, 0xD1), listOf(key))
+        rec.start(RecordingLayout(listOf(0x16, 0xD1), listOf(key), Example.VARIABLES))
         val t0 = rec.t0
         val data16 = ByteArray(26).also { it[0] = 0x0B; it[1] = 0xB8.toByte() }
         rec.onRam(key, 5, t0 + 0.1)                                     // before any table: table cols empty
@@ -33,13 +33,13 @@ class RecorderTest {
         rec.onTable(0xD1, byteArrayOf(0, 0, 0x00, 0, 0, 0), t0 + 0.4)   // between gears
         rec.note("error", "timeout", t0 + 0.5)
         val base = rec.path!!
-        val new = rec.setLayout(listOf(0x16), listOf())                 // layout change -> new file set
+        val new = rec.setLayout(RecordingLayout(listOf(0x16), listOf(), Example.VARIABLES))                 // layout change -> new file set
         assertNotNull(new)
         assertNotEquals(base, new)
         rec.stop()
 
         val rows = readCsv("$base.csv")
-        val ramCol = "ram." + RamVars.BY_KEY.getValue(key).name
+        val ramCol = "ram." + Example.VARIABLES.byKey.getValue(key).name
         assertEquals(4, rows.size)
         assertEquals("", rows[0]["16.rpm"])
         assertEquals("16", rows[1]["src"])
@@ -58,6 +58,21 @@ class RecorderTest {
         assertEquals(listOf("layout", "ram", "table", "table", "table", "error", "status"), raw.map { it["kind"] })
         assertTrue(raw[2].getValue("data").startsWith("0B B8"))
         assertTrue(File("$new.csv").exists())
+    }
+
+    @Test
+    fun groupsSharingANameHaveTheirOwnSrc() {
+        val one = "Demo (example)/shared"
+        val two = "Other/two (example)/shared"
+        val layout = RecordingLayout(emptyList(), listOf(one, two, "no/such"), Example.VARIABLES)
+        assertEquals(listOf("ram.shared" to "ram.shared", "ram.Other/two.shared" to "ram.Other/two.shared"),
+            layout.columns.map { it.name to it.src })
+        val rec = Recorder(Files.createTempDirectory("rec").toFile())
+        val base = rec.start(layout, 1000.0)
+        rec.onRam(one, 1, 1000.1)
+        rec.onRam(two, 2, 1000.2)
+        rec.stop()
+        assertEquals(listOf("ram.shared", "ram.Other/two.shared"), readCsv("$base.csv").map { it["src"] })
     }
 
     @Test

@@ -6,50 +6,42 @@ sharing the line round-robin with the other 0-interval jobs). Change the
 selection or intervals and press Apply; it takes effect live. Variables of a
 modified ECU image are added from a .vfrvars file at start (VARS.md).
 
+This file is widgets only. What is polled is a PollConfig (vfrlog/pollconfig.py);
+connecting, recording and the live values are a LoggingRun (vfrlog/logrun.py).
+
 Record writes logs/rec_<date>.csv (wide, for graphing), .units.csv and
 .raw.csv (undecoded, for re-decode/replay); see vfrlog/recorder.py.
 """
 import logging
 import os
-import queue
 import sys
 import time
 import tkinter as tk
 from tkinter import ttk
 
-from vfrlog import kwp, local, logsetup, ramvars, transport, varfile
-from vfrlog.ramvars import BY_KEY, RAM_VARS
-from vfrlog.recorder import Recorder
-from vfrlog.scheduler import ram_job, table_job
-from vfrlog.session import Session
+from vfrlog import kwp, local, logrun, logsetup, pollconfig, ramvars, transport, varfile
+from vfrlog.logrun import LoggingRun
+from vfrlog.pollconfig import PollConfig, TableSetting, parse_interval
+from vfrlog.sim import SimTransport
 from vfrlog.tables import TABLES
+from vfrlog.transport import D2xxTransport
 
-# (table id, enabled by default, default interval s)
-TABLE_JOBS = [(0x16, True, "0"), (0x21, True, "0.25"), (0xD0, True, "0.25"), (0xD1, True, "0.1")]
+TABLE_IDS = [s.id for s in pollconfig.DEFAULT.tables]
 TICK, PARTIAL, UNTICK = "\u2611 ", "\u25a3 ", "\u2610 "   # checked, some, unchecked
-BYTE_MS = 0.96          # 10400 baud 8N1
-TURNAROUND_MS = 7.0     # ECU ~4 ms + USB/latency (measured)
 log = logging.getLogger("gui")
 
 
-def table_txn_ms(n):
-    return (15 + n) * BYTE_MS + TURNAROUND_MS      # req 5 + echo 5 + reply 5+n
-
-
-RAM_TXN_MS = 17 * BYTE_MS + TURNAROUND_MS           # req 6 + echo 6 + reply 5
-
-
 class App:
-    def __init__(self, root, log_path):
+    def __init__(self, root, log_path, variables=ramvars.STOCK):
         self.root = root
-        self.events = queue.Queue()
-        self.session = None
-        self.counts = {}        # group iid -> frames since last rate update
+        self.variables = variables
+        self.run = LoggingRun(variables)
+        self.shown = {}         # tree group or row -> the (data, time) it shows
         self.last_seen = {}     # group iid -> time of last data
-        self.rate_t0 = time.time()
+        self.shown_status = self.shown_wake = None
+        self.shown_errors = 0
         self.ram_rows = []      # keys currently shown in the tree
-        self.recorder = Recorder(logsetup.LOG_DIR)
-        root.title("VFR1200 K-line viewer")
+        root.title("VFR1200 K-line viewer, version %s" % local.version())
 
         # ---- row 1: adapter ----------------------------------------------
         top = ttk.Frame(root, padding=4)
@@ -74,14 +66,14 @@ class App:
         jobs = ttk.Frame(root, padding=(4, 0))
         jobs.pack(fill="x")
         self.table_ctrl = {}
-        for tid, en, iv in TABLE_JOBS:
+        for tid, en, iv in pollconfig.DEFAULT.tables:
             e = tk.BooleanVar(value=en)
-            i = tk.StringVar(value=iv)
+            i = tk.StringVar(value="%g" % iv)
             ttk.Checkbutton(jobs, text="0x%02X %s" % (tid, TABLES[tid].name), variable=e).pack(side="left")
             ttk.Entry(jobs, textvariable=i, width=5).pack(side="left", padx=(0, 8))
             self.table_ctrl[tid] = (e, i)
-        self.ram_en = tk.BooleanVar(value=True)
-        self.ram_iv = tk.StringVar(value="0")
+        self.ram_en = tk.BooleanVar(value=pollconfig.DEFAULT.ram_enabled)
+        self.ram_iv = tk.StringVar(value="%g" % pollconfig.DEFAULT.ram_interval_s)
         ttk.Checkbutton(jobs, text="RAM (each var)", variable=self.ram_en).pack(side="left")
         ttk.Entry(jobs, textvariable=self.ram_iv, width=5).pack(side="left")
         ttk.Label(jobs, text=" s ").pack(side="left")
@@ -116,7 +108,7 @@ class App:
         self.tree.configure(yscrollcommand=sb.set)
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="left", fill="y")
-        for tid, _, _ in TABLE_JOBS:
+        for tid in TABLE_IDS:
             t = TABLES[tid]
             g = "t%02X" % tid
             self.tree.insert("", "end", iid=g, text="0x%02X %s" % (tid, t.name), open=True,
@@ -141,7 +133,7 @@ class App:
         self.ram_check.configure(yscrollcommand=rsb.set)
         self.ram_ticked = set()
         self.ram_groups = {}            # group iid -> [keys]
-        for v in RAM_VARS:
+        for v in variables.all:
             g = "grp:" + v.group
             if g not in self.ram_groups:
                 self.ram_groups[g] = []
@@ -187,16 +179,18 @@ class App:
         self.dev_var.set(next((i for i in items if serial and i.startswith(serial + " ")), "" if devs else items[-1]))
         log.info("FTDI devices: %s", devs)
 
-    def interval(self, var, what):
-        try:
-            return max(0.0, float(var.get()))
-        except ValueError:
-            self.add_error("bad interval for %s: %r, using 0" % (what, var.get()))
-            return 0.0
-
-    def selected_ram(self):
-        """Ticked keys, in RAM_VARS order (stable job order)."""
-        return [v.key() for v in RAM_VARS if v.key() in self.ram_ticked]
+    def selection(self, report=False):
+        """The PollConfig the widgets show. report: complain about intervals that are not numbers."""
+        def interval(var, what, used):
+            v = parse_interval(var.get())
+            if v is None and report and used:
+                self.add_error("bad interval for %s: %r, using 0" % (what, var.get()))
+            return v or 0.0
+        return PollConfig(
+            tuple(TableSetting(tid, en.get(), interval(iv, "0x%02X" % tid, en.get()))
+                  for tid, (en, iv) in self.table_ctrl.items()),
+            self.ram_en.get(), interval(self.ram_iv, "RAM", self.ram_en.get()),
+            tuple(self.ram_ticked)).normalized(self.variables)
 
     def on_ram_click(self, event):
         if self.ram_check.identify_region(event.x, event.y) not in ("tree", "cell"):
@@ -226,250 +220,176 @@ class App:
             mark = TICK if n == len(keys) else (PARTIAL if n else UNTICK)
             self.ram_check.item(g, text=mark + g[4:] + ("  (%d/%d)" % (n, len(keys)) if n else ""))
             for k in keys:
-                self.ram_check.item(k, text=(TICK if k in self.ram_ticked else UNTICK) + BY_KEY[k].name)
-
-    def current_layout(self):
-        """(table ids, RAM keys) that build_jobs() would poll: the recorder's columns."""
-        tids = [tid for tid, (en, _) in self.table_ctrl.items() if en.get()]
-        keys = self.selected_ram() if self.ram_en.get() else []
-        return tids, keys
+                self.ram_check.item(k, text=(TICK if k in self.ram_ticked else UNTICK) + self.variables.by_key[k].name)
 
     def toggle_record(self):
-        if self.recorder.active:
-            log.info("recording stopped: %s (%d rows)", self.recorder.path, self.recorder.rows)
-            self.recorder.stop()
-            self.rec_btn.config(text="Record")
-            self.rec_var.set("not recording")
+        if self.run.snapshot().recording:
+            self.run.stop_recording()
         else:
-            try:
-                path = self.recorder.start(*self.current_layout())
-            except OSError as e:
-                self.recorder.stop()
-                self.add_error("cannot record: %s" % e)
-                return
-            log.info("recording to %s.csv, columns=%d", path, len(self.recorder.columns))
-            self.rec_btn.config(text="Stop rec")
-            self.show_rec()
-
-    def show_rec(self):
-        if self.recorder.active:
-            self.rec_var.set("REC %s.csv  %d rows" % (os.path.basename(self.recorder.path), self.recorder.rows))
-
-    def build_jobs(self):
-        jobs = []
-        for tid, (en, iv) in self.table_ctrl.items():
-            if en.get():
-                jobs.append(table_job(tid, self.interval(iv, "0x%02X" % tid)))
-        if self.ram_en.get():
-            iv = self.interval(self.ram_iv, "RAM")
-            for key in self.selected_ram():
-                jobs.append(ram_job(BY_KEY[key], iv))
-        return jobs
+            if not self.run.snapshot().running:
+                self.apply_jobs()           # what the next Connect will poll
+            self.run.start_recording(logsetup.LOG_DIR)
+        self.render()
 
     def update_load(self):
         """Rough line budget: share of time needed by jobs with an interval;
         0-interval jobs just fill whatever is left."""
-        load, fill = 0.0, 0
-        for tid, (en, iv) in self.table_ctrl.items():
-            if en.get():
-                try:
-                    i = float(iv.get())
-                except ValueError:
-                    i = 0.0
-                ms = table_txn_ms(TABLES[tid].length)
-                if i > 0:
-                    load += ms / (i * 1000.0)
-                else:
-                    fill += 1
-        if self.ram_en.get():
-            try:
-                i = float(self.ram_iv.get())
-            except ValueError:
-                i = 0.0
-            for key in self.selected_ram():
-                ms = RAM_TXN_MS * len(BY_KEY[key].read_plan())
-                if i > 0:
-                    load += ms / (i * 1000.0)
-                else:
-                    fill += 1
+        load, fill = self.selection().line_load(self.variables)
         self.load_var.set("line budget: timed jobs %.0f%%%s; %d as-fast-as-possible jobs share the rest"
                           % (load * 100, "  (OVERLOADED: intervals will stretch)" if load > 1 else "", fill))
 
     def sync_ram_rows(self):
-        keys = self.selected_ram() if self.ram_en.get() else []
+        keys = self.run.snapshot().config.record_ram
         for k in self.ram_rows:
             if k not in keys:
                 self.tree.delete("ram:" + k)
+                self.shown.pop("ram:" + k, None)
         for k in keys:
             if k not in self.ram_rows:
-                v = BY_KEY[k]
+                v = self.variables.by_key[k]
                 self.tree.insert("ram", "end", iid="ram:" + k, text="%s %s" % (v.group.split()[0], v.name),
                                  values=("--", v.unit, "--", "%08X %s %s" % (v.address, v.kind, v.note)))
         self.ram_rows = keys
 
     def apply_jobs(self):
-        jobs = self.build_jobs()
+        self.run.apply(self.selection(report=True))
         self.sync_ram_rows()
         self.update_load()
-        log.info("apply: %d jobs, RAM=%s", len(jobs), self.selected_ram())
-        new = self.recorder.set_layout(*self.current_layout())
-        if new:
-            log.info("recording continues in %s.csv (columns changed)", new)
-        if self.session is not None:
-            self.session.set_jobs(jobs)
 
     def toggle(self):
-        if self.session is None:
+        if not self.run.snapshot().running:
             serial = self.dev_var.get().split(" ")[0]
             if not serial:
                 self.add_error("no FTDI device selected")
                 return
-            jobs = self.build_jobs()
-            self.sync_ram_rows()
-            self.update_load()
-            self.session = Session(serial, self.events, jobs, echo_mode=self.echo_var.get())
-            self.session.start()
-            self.conn_btn.config(text="Disconnect")
-            log.info("connect pressed: serial=%s echo=%s jobs=%s", serial, self.echo_var.get(),
-                     [j.name for j in jobs])
+            log.info("connect pressed: serial=%s echo=%s", serial, self.echo_var.get())
+            self.apply_jobs()
+            if serial == "SIM":
+                adapter = lambda: SimTransport(ram=self.variables.sim)      # noqa: E731
+            else:
+                adapter = lambda: D2xxTransport(serial)                     # noqa: E731
+            self.render()                   # errors of the last session, before they are cleared
+            self.run.start(adapter, echo_mode=self.echo_var.get())
         else:
             log.info("disconnect pressed")
-            self.stop_session()
-            self.conn_btn.config(text="Connect")
+            self.run.stop()
+        self.render()
 
-    def stop_session(self):
-        """Stop the worker and wait until it has closed the FTDI handle, so a
-        quick re-Connect does not find the device still open."""
-        s = self.session
-        self.session = None
-        if s is None:
-            return
-        s.stop()
-        s.join(5.0)
-        if s.is_alive():
-            log.error("session thread did not stop within 5 s; FTDI handle may still be open")
-            self.add_error("worker did not stop in 5 s (see log)")
-        else:
-            log.info("session thread stopped")
+    def close_run(self):
+        self.run.stop()
+        self.run.stop_recording()
 
     def on_close(self):
-        self.stop_session()
-        self.recorder.stop()
+        self.close_run()
         self.root.destroy()
 
     def add_error(self, text):
-        self.err_list.insert(0, time.strftime("%H:%M:%S ") + text)
+        """A problem of the window itself; those of the run come with its state."""
+        self.insert_error(time.strftime("%H:%M:%S ") + text)
+
+    def insert_error(self, line):
+        self.err_list.insert(0, line)
         if self.err_list.size() > 200:
             self.err_list.delete(200, "end")
 
-    # ---- event pump ------------------------------------------------------
+    # ---- display ---------------------------------------------------------
     def pump(self):
-        # Never let one bad event stop the display loop: log it and carry on.
+        # Never let a display problem stop the display loop: log it and carry on.
         try:
-            for _ in range(300):
-                ev = self.events.get_nowait()
-                try:
-                    self.handle(ev)
-                except Exception:
-                    log.exception("GUI failed to handle event %r", ev[:2])
-                    self.add_error("GUI error on %s event (see log)" % ev[0])
-        except queue.Empty:
-            pass
+            self.render()
+        except Exception as e:
+            log.exception("GUI failed to show the state")
+            self.add_error("GUI error (see log): %s" % e)
         finally:
             self.root.after(50, self.pump)
 
+    def render(self):
+        """Show the run's state; only what changed since the last time."""
+        st = self.run.snapshot()
+        self.conn_btn.config(text="Disconnect" if st.running else "Connect")
+        self.rec_btn.config(text="Stop rec" if st.recording else "Record")
+        self.rec_var.set("REC %s.csv  %d rows" % (os.path.basename(st.rec_path), st.rec_rows)
+                         if st.recording else "not recording")
+        new = min(st.error_count - self.shown_errors, len(st.errors))
+        self.shown_errors = st.error_count
+        for line in reversed(st.errors[:new]):
+            self.insert_error(line)
+        if st.wake is not None and st.wake is not self.shown_wake:
+            w = st.wake
+            self.status_var.set("wake low=%.0fms high=%.0fms RXD followed TXD: %s"
+                                % (w["low_ms"], w["high_ms"], w["rxd_followed_txd"]))
+        self.shown_wake = st.wake
+        if st.status != self.shown_status:
+            self.status_var.set(st.status)
+            self.shown_status = st.status
+        if st.id_data is not None:
+            self.id_var.set("ECU ID: %s  (%s)" % (kwp.hexs(st.id_data),
+                                                  "known ECU version" if st.id_match else "MISMATCH"))
+        if st.stats:
+            s = st.stats
+            self.stats_var.set("tx=%d ok=%d timeout=%d badsum=%d badreply=%d echo_mismatch=%d echo=%s connects=%d"
+                               % (s["tx"], s["ok"], s["timeout"], s["bad_checksum"], s["bad_reply"],
+                                  s["echo_mismatch"], s["echo"], s["connects"]))
+        for tid, reply in st.tables.items():
+            g = "t%02X" % tid
+            if self.shown.get(g) is not reply:
+                self.shown[g] = reply
+                self.show_table(g, tid, *reply)
+        for key, reply in st.ram.items():
+            iid = "ram:" + key
+            if self.shown.get(iid) is not reply and self.tree.exists(iid):
+                self.shown[iid] = reply
+                raw, ts = reply
+                self.last_seen["ram"] = max(ts, self.last_seen.get("ram", 0.0))
+                v = self.variables.by_key[key]
+                self.tree.item(iid, values=(v.text(raw), v.unit, raw, "%08X %s %s" % (v.address, v.kind, v.note)))
+
+    def show_table(self, g, tid, data, ts):
+        t = TABLES[tid]
+        self.last_seen[g] = ts
+        if len(data) != t.length:
+            self.add_error("0x%02X length %d, expected %d" % (tid, len(data), t.length))
+        vals = list(self.tree.item(g, "values"))
+        vals[3] = kwp.hexs(data)
+        self.tree.item(g, values=vals)
+        for f in t.fields:
+            raw = f.raw(data)
+            self.tree.item("%s.%s" % (g, f.name), values=(f.text(data), f.unit, "--" if raw is None else raw, f.note))
+
     def refresh_rates(self):
         try:
-            self._refresh_rates()
+            rates, now = self.run.snapshot().rates, time.time()
+            for g, key in [("t%02X" % t, t) for t in TABLE_IDS] + [("ram", logrun.RAM)]:
+                seen = self.last_seen.get(g)
+                if seen is None:
+                    text = "--"
+                elif now - seen > 3.0:
+                    text = "STALE %.0fs" % (now - seen)
+                else:
+                    text = "%.1f Hz" % rates[key] if key in rates else "--"
+                vals = list(self.tree.item(g, "values"))
+                vals[0] = text
+                self.tree.item(g, values=vals)
         except Exception:
             log.exception("rate refresh failed")
         finally:
             self.root.after(2000, self.refresh_rates)
 
-    def _refresh_rates(self):
-        now = time.time()
-        dt = now - self.rate_t0
-        groups = ["t%02X" % t for t, _, _ in TABLE_JOBS] + ["ram"]
-        for g in groups:
-            n = self.counts.get(g, 0)
-            seen = self.last_seen.get(g)
-            if seen is None:
-                text = "--"
-            elif now - seen > 3.0:
-                text = "STALE %.0fs" % (now - seen)
-            else:
-                text = "%.1f Hz" % (n / dt) if dt > 0 else "--"
-            vals = list(self.tree.item(g, "values"))
-            vals[0] = text
-            self.tree.item(g, values=vals)
-            self.counts[g] = 0
-        self.rate_t0 = now
-        self.show_rec()
-
-    def handle(self, ev):
-        kind = ev[0]
-        if kind == "status":
-            self.status_var.set(ev[1])
-            self.recorder.note("status", ev[1], time.time())
-        elif kind == "error":
-            self.add_error(ev[1])
-            self.recorder.note("error", ev[1], time.time())
-        elif kind == "wake":
-            w = ev[1]
-            self.status_var.set("wake low=%.0fms high=%.0fms RXD followed TXD: %s"
-                                % (w["low_ms"], w["high_ms"], w["rxd_followed_txd"]))
-        elif kind == "id":
-            self.id_var.set("ECU ID: %s  (%s)" % (kwp.hexs(ev[1]), "known ECU version" if ev[2] else "MISMATCH"))
-        elif kind == "stats":
-            s = ev[1]
-            self.stats_var.set("tx=%d ok=%d timeout=%d badsum=%d badreply=%d echo_mismatch=%d echo=%s connects=%d"
-                               % (s["tx"], s["ok"], s["timeout"], s["bad_checksum"], s["bad_reply"],
-                                  s["echo_mismatch"], s["echo"], s["connects"]))
-        elif kind == "table":
-            tid, data = ev[1], ev[2]
-            self.recorder.on_table(tid, data, ev[3])
-            t = TABLES.get(tid)
-            g = "t%02X" % tid
-            if t is None or not self.tree.exists(g):
-                return
-            self.counts[g] = self.counts.get(g, 0) + 1
-            self.last_seen[g] = ev[3]
-            if len(data) != t.length:
-                self.add_error("0x%02X length %d, expected %d" % (tid, len(data), t.length))
-            vals = list(self.tree.item(g, "values"))
-            vals[3] = kwp.hexs(data)
-            self.tree.item(g, values=vals)
-            for f in t.fields:
-                raw = f.raw(data)
-                self.tree.item("%s.%s" % (g, f.name),
-                               values=(f.text(data), f.unit, "--" if raw is None else raw, f.note))
-        elif kind == "ram":
-            key, raw = ev[1], ev[2]
-            self.recorder.on_ram(key, raw, ev[3])
-            iid = "ram:" + key
-            self.counts["ram"] = self.counts.get("ram", 0) + 1
-            self.last_seen["ram"] = ev[3]
-            if self.tree.exists(iid):
-                v = BY_KEY[key]
-                self.tree.item(iid, values=(v.text(raw), v.unit, raw,
-                                            "%08X %s %s" % (v.address, v.kind, v.note)))
-
 
 def load_custom_vars():
-    """Add the variables of private/patch.vfrvars or custom.vfrvars, if there is one.
-    Returns an error text for the GUI, or None."""
+    """(Variables, error text or None): stock plus those of private/patch.vfrvars or
+    custom.vfrvars, if there is one."""
     path = varfile.find()
     if path is None:
         log.info("custom variables: none (no .vfrvars file)")
-        return None
+        return ramvars.STOCK, None
     try:
         custom = varfile.load(path)
     except (OSError, ValueError) as e:
         log.error("custom variables: %s refused: %s", path, e)
-        return "%s not used: %s" % (os.path.basename(path), e)
-    ramvars.install(custom)
+        return ramvars.STOCK, "%s not used: %s" % (os.path.basename(path), e)
     log.info("custom variables: %s from %s, %d variables", custom.name, path, len(custom.variables))
-    return None
+    return ramvars.Variables(custom), None
 
 
 def selftest(root, app):
@@ -487,9 +407,9 @@ def selftest(root, app):
 
 def main():
     path = logsetup.setup("viewer")
-    problem = load_custom_vars()       # before App: it builds the variable list once
+    variables, problem = load_custom_vars()
     root = tk.Tk()
-    app = App(root, path)
+    app = App(root, path, variables)
     if problem:
         app.add_error(problem)
     code = 0
@@ -499,8 +419,7 @@ def main():
         else:
             root.mainloop()
     finally:
-        app.stop_session()
-        app.recorder.stop()
+        app.close_run()
         transport.shutdown()   # close leftovers, unload the D2XX DLL
     return code
 

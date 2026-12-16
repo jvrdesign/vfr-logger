@@ -3,12 +3,11 @@ package vfrlog.core
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /**
  * Worker thread: open adapter, wake ECU, verify identity, run the scheduler.
- * Port of vfrlog/session.py. It only publishes events; the UI never calls
- * the client.
+ * Port of vfrlog/session.py. It only publishes events; LoggingRun
+ * turns them into the state the UI shows.
  *
  * openTransport: creates (not opens) the adapter, e.g. the USB FTDI
  * transport or SimTransport. events: called on this thread for every event.
@@ -19,6 +18,7 @@ class Session(
     jobs: List<Job>,
     private val echoMode: EchoMode = EchoMode.AUTO,
     keepaliveS: Double = 1.0,
+    private val clock: Clock = Clock,
 ) : Thread("kline-session") {
 
     companion object {
@@ -35,7 +35,7 @@ class Session(
         private set
     @Volatile var connected = false
         private set
-    private var lastOk = 0.0          // Clock.mono of last successful transaction
+    private var lastOk = 0.0          // clock.mono() of last successful transaction
     private var consecutiveFails = 0
     var connects = 0
         private set
@@ -58,7 +58,7 @@ class Session(
 
     private fun error(text: String) { log.e("ERROR $text"); post(Event.Error(text)) }
 
-    private fun pause(s: Double) { if (s > 0) stopLatch.await((s * 1000).toLong(), TimeUnit.MILLISECONDS) }
+    private fun pause(s: Double) = clock.await(stopLatch, s)
 
     // ---- main loop -------------------------------------------------------
     override fun run() {
@@ -96,7 +96,7 @@ class Session(
         status("opening adapter ${t.name}")
         t.open()
         transport = t
-        client = KwpClient(t, echoMode)
+        client = KwpClient(t, echoMode, clock = clock)
     }
 
     private fun dropTransport() {
@@ -114,7 +114,7 @@ class Session(
         repeat(attempts) {
             try {
                 client!!.ping()
-                lastOk = Clock.mono()
+                lastOk = clock.mono()
                 return true
             } catch (_: KwpException) {
             }
@@ -131,7 +131,7 @@ class Session(
         if (tryPing(1)) {
             log.i("ECU answered without wake")
         } else {
-            val since = Clock.mono() - lastOk
+            val since = clock.mono() - lastOk
             if (lastOk != 0.0 && since < REWAKE_WAIT_S) {
                 val wait = REWAKE_WAIT_S - since
                 status(Fmt.s("waiting %.1fs for ECU K-line timeout before re-wake", wait))
@@ -170,7 +170,7 @@ class Session(
             error("identity read failed: ${e.message}")
             return
         }
-        lastOk = Clock.mono()
+        lastOk = clock.mono()
         val prefix = Tables.EXPECTED_ID_PREFIX
         val match = data.size >= prefix.size && data.copyOf(prefix.size).contentEquals(prefix)
         log.i("ECU ID table 0x00 = ${Kwp.hexs(data)} (expected prefix ${Kwp.hexs(prefix)} -> " +
@@ -184,7 +184,7 @@ class Session(
 
     // ---- polling ---------------------------------------------------------
     private fun pollOnce() {
-        val now = Clock.mono()
+        val now = clock.mono()
         val job = sched.pick(now)
         if (job == null) {
             if (now - lastOk >= sched.keepaliveS) {
@@ -203,7 +203,7 @@ class Session(
         try {
             val event = action(c)
             ok = true
-            lastOk = Clock.mono()
+            lastOk = clock.mono()
             consecutiveFails = 0
             if (event != null) post(event)
         } catch (e: KwpException) {
@@ -216,7 +216,7 @@ class Session(
                 connected = false
             }
         }
-        if (job != null) sched.finished(job, Clock.mono(), ok)
+        if (job != null) sched.finished(job, clock.mono(), ok)
         val stats = LinkedHashMap<String, Any?>(c.stats)
         stats["echo"] = c.echoSeen
         stats["connects"] = connects

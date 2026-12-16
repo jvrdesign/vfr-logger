@@ -7,12 +7,10 @@ import kotlin.test.assertFailsWith
 
 /** Mirrors tests/test_core.py Framing, Client and Ram (frame/range) cases. */
 class KwpTest {
-    init { Example.install() }
-
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 
     private fun client(echo: Boolean = true): Pair<SimTransport, KwpClient> {
-        val t = SimTransport(echo = echo)
+        val t = SimTransport(echo = echo, ram = Example.VARIABLES.sim)
         t.open()
         t.wake()
         return t to KwpClient(t, echoTimeoutS = 0.05, replyTimeoutS = 0.05)
@@ -95,9 +93,9 @@ class KwpTest {
     @Test
     fun ramJobAgainstSim() {
         val (_, c) = client()
-        val ev = Jobs.ram(RamVars.BY_KEY.getValue("Demo (example)/demo_s32"), 0.0).action!!(c) as Event.Ram
+        val ev = Jobs.ram(Example.VARIABLES.byKey.getValue("Demo (example)/demo_s32"), 0.0).action!!(c) as Event.Ram
         assertEquals(-1234L, ev.raw)
-        val v = RamVars.BY_KEY.getValue("Demo (example)/demo_s16")
+        val v = Example.VARIABLES.byKey.getValue("Demo (example)/demo_s16")
         val ev2 = Jobs.ram(v, 0.0).action!!(c) as Event.Ram
         assertEquals(100.0, v.value(ev2.raw))
     }

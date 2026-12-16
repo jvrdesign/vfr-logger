@@ -13,6 +13,7 @@ Instructions for coding agents and contributors. If the folder `private/` exists
 | `tests/` | Python tests, `make_vectors.py` and the shared `vectors.json`. |
 | `BOUNDARIES.md` | The only requests that may be sent to the ECU. |
 | `VARS.md` | The `.vfrvars` file format for custom RAM variables. |
+| `GLOSSARY.md` | The names used for the parts of the program. |
 | `CHANGELOG.md` | What changed, for users. |
 | `vfrlog.spec`, `.github/workflows/` | Windows `.exe` recipe; tests and builds on each push, release on a version tag. |
 
@@ -36,17 +37,21 @@ A change on one side is also made on the other.
 | `tables.py` | `Tables.kt` | `VectorsTest` |
 | `ramvars.py` | `RamVars.kt` | `VectorsTest` |
 | `varfile.py` (rules and messages), `tests/example.vfrvars` | `VarFile.kt`, `VARS.md` | `VectorsTest.varFile` / `badVarFiles` |
+| `pollconfig.py` (job defaults, line budget) | `PollConfig.kt` | `VectorsTest.polling` |
+| `layout.py` (columns, which update fills them) | `RecordingLayout.kt` | `VectorsTest.recording` / `recordingGps`, `RecorderTest` |
 | `kwp.py` (framing, checksum, allowed requests) | `Kwp.kt` | `KwpTest`, `VectorsTest.frames` |
 | `recorder.py` (file names, columns, number and time format, CSV dialect) | `Recorder.kt` | `RecorderTest`, `VectorsTest.recording` / `recordingGps`: identical files apart from the wall-clock column |
 | the recording format | `viewer/core.js` | `viewer/tests/test.html` |
-| `session.py` (connect, wake, identity, reconnect) | `Session.kt` | `SchedulerTest.sessionEndToEnd` |
+| `session.py` (connect, wake, identity, reconnect), `clock.py` | `Session.kt`, `Clock.kt` | the same scenarios in `test_run.SessionFaults` and `SessionTest` |
+| `logrun.py` (rules joining session, recording and live values) | `LoggingRun.kt` | the same scenarios in `test_run.Run` and `LoggingRunTest` |
 | `sim.py` | `SimTransport.kt` | both suites |
-| `gui.py` (job defaults, line budget) | `PollConfig.kt` | `PollConfigTest` |
 | log line texts that `log2csv.py` parses, and the line prefix | Kotlin log calls, `RunLog.kt` | by hand: run `log2csv.py` on a phone log |
 
 In Kotlin, format values for a CSV or the UI with `Fmt` (Python `%` semantics), never with `String.format` or `toString()`.
 
-After changing tables, RAM variables, the variable file rules or the recorder: run `tests\make_vectors.py`, then `viewer\tests\make_fixture.py`, then all the tests.
+After changing tables, RAM variables, the variable file rules, the poll selection, the layout or the recorder: run `tests\make_vectors.py`, then `viewer\tests\make_fixture.py`, then all the tests.
+
+The user interfaces (`gui.py`, `android/app`) only show a run's state and pass on button presses. A rule about connecting, recording or polling goes into the modules above.
 
 ## Test and build
 

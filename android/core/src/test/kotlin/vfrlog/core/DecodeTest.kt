@@ -8,8 +8,6 @@ import kotlin.test.assertTrue
 
 /** Mirrors tests/test_core.py Decode, Ram (decode kinds) and Bits cases. */
 class DecodeTest {
-    init { Example.install() }
-
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
     private fun fields(t: Table) = t.fields.associateBy { it.name }
 
@@ -43,8 +41,8 @@ class DecodeTest {
 
     @Test
     fun allDefinedVarsValid() {
-        assertTrue(RamVars.ALL.size > 20)
-        for (v in RamVars.ALL) for ((a, _) in v.readPlan()) assertTrue(a in 0xFFFF0000L..0xFFFFBFFEL, v.key)
+        assertTrue(Example.VARIABLES.all.size > 20)
+        for (v in Example.VARIABLES.all) for ((a, _) in v.readPlan()) assertTrue(a in 0xFFFF0000L..0xFFFFBFFEL, v.key)
     }
 
     @Test
