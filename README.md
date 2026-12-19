@@ -8,6 +8,26 @@ Reads live data from the engine ECU of a Honda VFR1200F over the diagnostic K-li
 
 The loggers **only read**. They do not flash, write or clear fault codes. [BOUNDARIES.md](BOUNDARIES.md) lists every request they send.
 
+## Screenshots
+
+All taken with the simulator, so the values are made up.
+
+**Android app:** live values, the dash screen for the handlebar, and the choice of what to read.
+
+<p>
+<img src="docs/screenshots/android-live.png" alt="Android app: live values from the ECU" width="260">
+<img src="docs/screenshots/android-dash.png" alt="Android app: dash screen with gear, speed and rpm" width="260">
+<img src="docs/screenshots/android-polling.png" alt="Android app: tables and RAM variables to poll" width="260">
+</p>
+
+**PC logger:** every field of each table with its raw value, plus RAM variables.
+
+<img src="docs/screenshots/pc-logger.png" alt="PC logger: live table values and RAM variable selection" width="800">
+
+**Log viewer:** a recording as graphs on one time axis.
+
+<img src="docs/screenshots/log-viewer.png" alt="Log viewer: rpm, speed and other channels graphed over time" width="800">
+
 ## Before you use it
 
 - It is developed and tested on one bike: a VFR1200F whose ECU identity starts with `01 01 19 01 01`. On another ECU version the values may be wrong. The logger shows whether the identity matches.
